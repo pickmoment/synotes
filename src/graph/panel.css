@@ -1,0 +1,260 @@
+.node-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+  overflow: auto;
+  max-height: min(29dvh, 220px);
+}
+.node-panel.choosing {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.node-panel.choosing .panel-actions {
+  margin-left: auto;
+}
+.node-panel.choosing p {
+  font-size: 13px;
+}
+.panel-heading,
+.panel-actions {
+  flex-shrink: 0;
+}
+.panel-heading h2 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.panel-heading small,
+.panel-heading .icon {
+  flex-shrink: 0;
+}
+.panel-heading .icon,
+.delete-node {
+  margin-left: auto;
+}
+.delete-node {
+  color: #af3048;
+  font-size: 13px;
+  flex-shrink: 0;
+  padding: 6px;
+  gap: 4px;
+  min-height: 34px;
+  border-radius: 8px;
+}
+.delete-node:hover {
+  background: #fff2f4;
+}
+.delete-node + .icon {
+  margin-left: 0;
+}
+.delete-preview {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+  max-height: 22dvh;
+  overflow: auto;
+}
+.delete-preview li {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.delete-preview p {
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.delete-scope,
+.delete-preview,
+.delete-summary {
+  overflow-wrap: anywhere;
+}
+.delete-scope p,
+.delete-summary p {
+  font-size: 13px;
+  margin-top: 5px;
+}
+.loss {
+  color: #af3048;
+}
+@media (max-width: 480px) {
+  .choosing .panel-heading {
+    gap: 2px;
+  }
+  .choosing .delete-node {
+    padding: 6px 3px;
+  }
+  .choosing .delete-node svg {
+    display: none;
+  }
+}
+.panel-actions .primary {
+  margin-left: auto;
+}
+.panel-actions button {
+  font-size: 13px;
+  padding: 7px 12px;
+  min-height: 36px;
+}
+.node-panel .records {
+  overflow: auto;
+  min-height: 72px;
+  gap: 6px;
+  margin: 0;
+  overscroll-behavior: contain;
+}
+.node-panel article {
+  padding: 7px 12px 10px;
+  background: #f8f8fc;
+  border: 0;
+  border-radius: 10px;
+}
+.node-panel .meta {
+  margin-bottom: 3px;
+}
+.node-panel .meta .icon {
+  height: 26px;
+}
+.node-panel article p {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.node-panel .chip {
+  font-size: 13px;
+  color: #5943b1;
+  background: #eeebfc;
+  padding: 4px 9px;
+}
+
+.node-options {
+  border: none;
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.node-options legend {
+  font-size: 14px;
+  font-weight: 550;
+  margin-bottom: 10px;
+}
+.node-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  cursor: pointer;
+}
+.node-options label:has(:checked) {
+  border-color: #ada2f1;
+  background: #f6f4ff;
+  color: var(--accent);
+  font-weight: 650;
+}
+.node-options svg {
+  margin-left: auto;
+}
+.dialog-inner .node-options input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+@media (max-width: 720px) {
+  .panel-actions {
+    gap: 5px;
+  }
+  .panel-actions button {
+    font-size: 12px;
+    padding: 7px 9px;
+    gap: 4px;
+  }
+  .panel-actions button svg {
+    width: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .panel-actions button svg {
+    display: none;
+  }
+}
+@media (max-height: 550px) {
+  .node-panel {
+    max-height: 25dvh;
+  }
+  .node-panel .records {
+    overflow: visible;
+  }
+}
+.edge-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  font-weight: 550;
+  font-size: 13px;
+  color: #087765;
+}
+.edge-summary select {
+  border: 1px solid var(--border);
+  color: #454c62;
+  background: white;
+  border-radius: 8px;
+  padding: 5px;
+  min-width: 90px;
+  max-width: 45%;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .edge-summary {
+    font-size: 12px;
+  }
+}
+.edge-records {
+  flex: 0 0 100%;
+  min-width: 0;
+  max-height: min(15dvh, 115px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.edge-records article {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.edge-records small {
+  font-size: 11px;
+  min-width: 0;
+}
+.edge-records .edge-edit {
+  flex-shrink: 0;
+  min-height: 30px;
+  margin-left: auto;
+  gap: 4px;
+  color: #5943b1;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 6px;
+}
+.edge-edit:hover {
+  background: #eeebfc;
+}
+.edge-records article p {
+  white-space: pre-wrap;
+  margin-top: 3px;
+  color: #555971;
+}

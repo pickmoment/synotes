@@ -1,0 +1,35 @@
+import { graphOf, hasLink, type Entry } from '../data/index.ts';
+
+export function edgeKey(a: string, b: string) {
+  return JSON.stringify(a < b ? [a, b] : [b, a]);
+}
+
+export function edgeContext(
+  graph: ReturnType<typeof graphOf>,
+  entries: Entry[],
+  words: string[],
+  entryId?: string,
+) {
+  if (words.length !== 2) return null;
+  const [a, b] = words;
+  const key = edgeKey(a, b);
+  if (!graph.links.some((l) => edgeKey(l.source, l.target) === key)) return null;
+  const matches = entries.filter((e) => hasLink(e, a, b));
+  if (!matches.length) return null;
+  const selected = matches.find((e) => e.id === entryId);
+  const shown = selected ? [selected] : matches;
+  // Aggregate actual pairs, never infer a link between words from separate records.
+  const pairs = new Set(graphOf(shown).links.map((l) => edgeKey(l.source, l.target)));
+  const related = new Set<string>();
+  const members = new Set([a, b]);
+  for (const { source, target } of graph.links) {
+    const id = edgeKey(source, target);
+    if (id !== key && pairs.has(id)) {
+      related.add(id);
+      members.add(source);
+      members.add(target);
+    }
+  }
+  return { key, entries: matches, shown, related, members };
+}
+export type EdgeContext = ReturnType<typeof edgeContext>;

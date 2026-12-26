@@ -1,0 +1,128 @@
+.screen-toggle {
+  gap: 7px;
+  color: #595e74;
+  padding: 8px;
+  font-size: 13px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.screen-toggle:hover {
+  background: var(--light);
+  color: var(--accent);
+}
+.map-full {
+  position: relative;
+  background: #fafbfe;
+}
+.map-full aside,
+.map-full .veil,
+.map-full header > .mobile,
+.map-full header h1,
+.map-full .head-end :is(.local, span, kbd),
+.map-full .example-switch,
+.map-only .composer {
+  display: none;
+}
+.map-full header {
+  position: absolute;
+  z-index: 3;
+  top: max(20px, env(safe-area-inset-top));
+  right: max(22px, env(safe-area-inset-right));
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.map-full .head-end {
+  gap: 0;
+}
+.map-full .head-end button {
+  width: 38px;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  justify-content: center;
+  color: #5a6074;
+}
+.map-full .head-end button:hover {
+  background: var(--light);
+  color: var(--accent);
+}
+.map-full .head-end .screen-toggle {
+  color: var(--accent);
+}
+.map-full .head-end svg {
+  width: 18px;
+  height: 18px;
+}
+.map-full .graph-container .graph-top {
+  right: 192px;
+}
+.map-full .plot {
+  overflow: clip;
+}
+.map-full.map-only .plot {
+  right: 66px;
+  left: 66px;
+}
+.map-full .history-error {
+  padding-right: 195px;
+}
+@media (max-width: 1000px) {
+  .screen-toggle span {
+    display: none;
+  }
+  .map-full .graph-top .legend {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .map-full header {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .map-full .graph-container .graph-top {
+    inset: max(62px, calc(env(safe-area-inset-top) + 50px)) 12px auto;
+  }
+  .map-full .graph-top > span {
+    display: none;
+  }
+  .map-full .graph-container.user-map .plot {
+    top: max(105px, calc(env(safe-area-inset-top) + 93px));
+  }
+  .map-full .graph-container:not(.user-map) .plot {
+    top: max(56px, calc(env(safe-area-inset-top) + 48px));
+  }
+  .map-full .zoom {
+    flex-direction: row;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    bottom: auto;
+    right: auto;
+  }
+  .map-full .zoom > button {
+    height: 38px;
+    width: 36px;
+  }
+  .map-full .zoom > button ~ button {
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+  .map-full.map-only .plot {
+    right: 0;
+    left: 0;
+  }
+  .map-full .user-map .map-filters {
+    max-width: 100%;
+  }
+}
+@media (max-width: 720px) {
+  .screen-toggle {
+    width: 34px;
+    height: 34px;
+  }
+}

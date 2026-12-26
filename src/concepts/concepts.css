@@ -1,0 +1,142 @@
+.concepts {
+  margin: auto;
+  max-width: 960px;
+  display: grid;
+  grid-template-columns: minmax(205px, 30%) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.concepts section {
+  background: white;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+}
+.concepts .concept-browser {
+  position: sticky;
+  top: 0;
+  padding: 16px;
+}
+.concept-browser label,
+.concept-location {
+  padding: 9px 12px;
+  background: #f8f9fc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: #545b76;
+  margin: 12px 0;
+}
+.concept-location {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+}
+.concept-browser label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.concept-browser input {
+  background: transparent;
+  border: none;
+  outline: none;
+  min-width: 0;
+  width: 100%;
+}
+.concept-results {
+  max-height: max(150px, calc(100dvh - 310px));
+  overflow: auto;
+  scroll-padding: 6px;
+  padding: 2px;
+}
+.concept-results [aria-pressed='true'] {
+  background: var(--light);
+  color: var(--accent);
+  font-weight: 700;
+}
+.concept-detail h2 {
+  font-size: 26px;
+  margin: 2px 0 14px;
+}
+.concept-detail .between {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin: 20px 0 10px;
+}
+.concept-detail .between button {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--accent);
+  min-height: 34px;
+}
+.concept-detail p {
+  font-size: 13px;
+}
+.concept-edge {
+  border-radius: 10px;
+  background: #f4f5fa;
+  gap: 0;
+  max-width: 100%;
+}
+.concept-edge button:first-child {
+  min-width: 0;
+  padding: 8px 8px 8px 12px;
+}
+.concept-edge .icon {
+  flex-shrink: 0;
+}
+.concept-edge button:hover {
+  color: var(--accent);
+}
+.concept-edge .icon:hover {
+  color: #b9334c;
+}
+.concept-subset {
+  overflow: auto;
+  max-height: 29dvh;
+}
+.concept-subset label {
+  padding: 10px 4px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+.dialog-inner .concept-subset input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 4px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+@media (max-width: 860px) {
+  .concepts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .concepts .concept-browser {
+    position: static;
+    padding: 12px;
+  }
+  .concept-results {
+    display: flex;
+    gap: 4px;
+    max-height: none;
+    overflow-x: auto;
+  }
+  .concept-results .result {
+    width: auto;
+    flex: none;
+    max-width: 95%;
+    padding: 8px 10px;
+    background: #f6f7fb;
+  }
+  .concept-results .result[aria-pressed='true'] {
+    background: var(--light);
+  }
+  .concepts .concept-detail {
+    padding: 16px;
+  }
+  .concept-detail .quiet {
+    padding: 8px 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
