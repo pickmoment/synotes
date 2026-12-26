@@ -2,7 +2,7 @@
 
 ## GitHub Pages
 
-[서비스 주소](https://pickmoment.github.io/synotes/)에서 앱을 열 수 있습니다. 저장소의 **Settings → Pages → Source**는 **Deploy from a branch**이며 `gh-pages` 브랜치의 루트(`/`)를 사용합니다. 공개 저장소에는 운영 빌드만 있고 소스와 작업 이력은 로컬 `main`에 있습니다.
+[서비스 주소](https://pickmoment.github.io/synotes/)에서 앱을 열 수 있습니다. 공개 저장소의 [main 브랜치](https://github.com/pickmoment/synotes/tree/main)에 앱, 확장 프로그램, 공통 모듈의 소스와 작업 이력을 보관합니다. GitHub Pages의 **Settings → Pages → Source**는 **Deploy from a branch**이며 `gh-pages` 브랜치의 루트(`/`)에 웹 앱의 운영 빌드만 게시합니다.
 
 다시 배포할 때는 다음 순서로 진행합니다.
 
