@@ -23,6 +23,7 @@ test('legacy backup supports time comparison, new inbox, and undo after saving',
     buffer: Buffer.from(JSON.stringify(old)),
   });
   await button('복원 확정').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(button('기록 개념 보기')).toBeVisible();
   await expect(button('수집함')).toHaveText('수집함0');
   const input = page.getByRole('textbox', { name: '단어 입력' });
@@ -70,6 +71,7 @@ test('a legacy spelling is consistent in graph details and saved groups after re
       buffer: Buffer.from(JSON.stringify(old)),
     });
   await button('복원 확정').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await button('기억 개념 보기').click();
   await expect(page.getByText('원래의 메모')).toBeVisible();
   await button('닫기').click();
@@ -126,6 +128,7 @@ test('restoring an extended backup preserves aliases, sessions, clusters and exc
     buffer: Buffer.from(JSON.stringify(data)),
   });
   await button('복원 확정').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(button('인공지능 개념 보기')).toBeVisible();
   await expect(page.locator('.origin line')).toHaveCount(2);
   const input = page.getByRole('textbox', { name: '단어 입력' });

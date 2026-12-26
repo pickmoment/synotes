@@ -56,6 +56,7 @@ test('merge is the default and repeated imports do not replace the last recovery
   await save(page, '현재');
   await preview(page);
   await btn(page, '복원 확정').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   for (const w of ['현재', '독서', '악보']) await expect(btn(page, w + ' 개념 보기')).toBeVisible();
   await page.reload();
   await preview(page);
@@ -64,6 +65,7 @@ test('merge is the default and repeated imports do not replace the last recovery
   await btn(page, '자동 백업 불러오기').click();
   await page.getByRole('radio', { name: '전체 교체' }).check();
   await btn(page, '복원 확정').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.reload();
   await expect(btn(page, '현재 개념 보기')).toBeVisible();
   await expect(btn(page, '독서 개념 보기')).toHaveCount(0);
@@ -79,6 +81,7 @@ test('selective import requires a choice, keeps the device note and skips other 
   await expect(btn(page, '복원 확정')).toBeDisabled();
   await page.getByRole('checkbox', { name: '책', exact: true }).check();
   await btn(page, '복원 확정').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.reload();
   await expect(btn(page, '현재 개념 보기')).toBeVisible();
   await expect(btn(page, '독서 개념 보기')).toBeVisible();
@@ -180,6 +183,7 @@ test('Drive restore uses the saved app ID and the same local merge preview with 
     .click();
   await expect(page.getByRole('radio', { name: '병합', exact: true })).toBeChecked();
   await btn(page, '복원 확정').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(btn(page, '독서 개념 보기')).toBeVisible();
   await expect(btn(page, '현재 개념 보기')).toBeVisible();
 });
