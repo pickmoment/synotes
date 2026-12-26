@@ -6,33 +6,30 @@
   "engines": {
     "node": ">=22.18"
   },
+  "workspaces": [
+    "shared",
+    "app",
+    "extension"
+  ],
   "scripts": {
-    "dev": "vite",
-    "format": "prettier --write src tests e2e build *.ts tsconfig.json package.json index.html",
-    "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.ts",
-    "test:e2e": "playwright test",
-    "build": "node build/verify.mjs",
-    "build:local": "npm run build -- --mode local-only",
-    "build:drive": "npm run build -- --mode drive",
-    "build:dropbox": "npm run build -- --mode dropbox",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "d3-force": "3.0.1",
-    "idb": "7.1.1",
-    "lucide-react": "1.34.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "dev": "npm run dev --workspace app",
+    "dev:extension": "npm run dev --workspace extension",
+    "preview": "npm run preview --workspace app",
+    "build": "npm run check:shared && npm run build:app && npm run build:extension",
+    "check:shared": "npm run typecheck --workspace shared && npm run test:shared",
+    "build:app": "npm run build --workspace app",
+    "build:extension": "npm run build --workspace extension",
+    "build:local": "npm run build:local --workspace app",
+    "build:drive": "npm run build:drive --workspace app",
+    "build:dropbox": "npm run build:dropbox --workspace app",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "test:shared": "npm run test --workspace shared",
+    "test:e2e": "npm run test:e2e --workspace app",
+    "test:flow": "node --test extension/e2e/*.test.mjs",
+    "format": "prettier --write app/src app/tests app/e2e app/build app/*.ts app/index.html extension/src extension/tests extension/e2e extension/*.ts extension/*.html shared/src shared/tests package.json tsconfig.base.json */package.json */tsconfig.json"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.1",
-    "@types/d3-force": "3.0.10",
-    "@types/node": "24.13.3",
-    "@types/react": "19.2.18",
-    "@types/react-dom": "19.2.5",
-    "prettier": "3.10.2",
-    "typescript": "5.9.3",
-    "vite": "7.3.8"
+    "prettier": "3.10.2"
   }
 }

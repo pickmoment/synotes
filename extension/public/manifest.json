@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Synotes 수집 도구",
+  "version": "0.1.0",
+  "minimum_chrome_version": "138",
+  "description": "웹페이지와 텍스트를 기기에서 문장별로 분석하고 Synotes 일괄 등록 형식으로 복사하세요.",
+  "icons": { "128": "icon.png" },
+  "action": { "default_title": "Synotes 수집 도구 열기", "default_icon": "icon.png" },
+  "side_panel": { "default_path": "index.html" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["activeTab", "scripting", "sidePanel", "contextMenus", "storage"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self'; base-uri 'none'"
+  }
+}

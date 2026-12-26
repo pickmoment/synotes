@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [build, 'build:local', 'build:drive', 'build:dropbox']
+        script: ['build:app', 'build:local', 'build:drive', 'build:dropbox']
     steps:
       - uses: actions/checkout@v6
         with:

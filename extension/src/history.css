@@ -1,0 +1,135 @@
+.panel-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr 1fr;
+  background: white;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 444px) {
+  .panel-tabs button svg {
+    display: none;
+  }
+  .panel-tabs {
+    padding: 0 6px;
+  }
+}
+.panel-tabs button {
+  color: var(--muted);
+  padding: 11px 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.panel-tabs button[aria-pressed='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.panel-tabs span {
+  font-size: 11px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--accent);
+  padding: 1px 6px;
+}
+.archive-warning {
+  background: #fff5ed;
+  padding: 10px 16px;
+}
+.history-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  color: var(--muted);
+}
+.history-search:focus-within {
+  border-color: var(--accent);
+}
+.history-search input[type='search'] {
+  border: 0;
+  padding: 10px 0;
+  outline: none;
+  color: #24273a;
+  font-size: 13px;
+}
+.history-empty {
+  text-align: center;
+  padding: 36px 0;
+  color: var(--muted);
+}
+.history-empty svg {
+  width: 30px;
+  height: 30px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.history-item {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 8px 12px 12px;
+}
+.history-item.checked {
+  border-color: var(--accent);
+}
+.history-item > .line button,
+.history-item .check {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.history-open {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 6px 0 0;
+}
+.history-open > span {
+  display: grid;
+  gap: 4px;
+}
+.history-open strong,
+.history-open small {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.history-open strong {
+  color: #24273a;
+  font-size: 15px;
+}
+.history-open small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.history-kind {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.history-kind svg {
+  width: 13px;
+}
+.history-confirm {
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.history-confirm .line {
+  justify-content: flex-end;
+}
+.history-confirm .danger {
+  color: #b52a42;
+}
+.history-action {
+  display: grid;
+  position: sticky;
+  bottom: 0;
+  background: #f7f8fc;
+  padding: 10px 0;
+}
