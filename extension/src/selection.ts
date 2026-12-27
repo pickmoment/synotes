@@ -6,7 +6,7 @@ export type { Suggestion };
 
 export type Plan = Map<
   string,
-  { concepts: string; excluded: boolean; excludedLinks?: Row['excludedLinks'] }
+  { concepts: string; excluded: boolean; excludedLinks?: Row['excludedLinks']; polarity?: Row['polarity'] }
 >;
 
 export function planSelection(rows: Row[], suggestions: Suggestion[]): Plan {
@@ -18,6 +18,7 @@ export function planSelection(rows: Row[], suggestions: Suggestion[]): Plan {
     if (next)
       changes.set(row.id, {
         concepts: formatConcepts(next.words),
+        polarity: next.polarity,
         excluded: next.words.length < 2,
         excludedLinks: next.excludedLinks,
       });
@@ -35,6 +36,8 @@ export function applySelection(rows: Row[], plan: Plan): Row[] {
       ...change,
       selected: !change.excluded,
       beforeSelection: row.beforeSelection ?? row.concepts,
+      beforeSelectionPolarity:
+        row.beforeSelection === undefined ? row.polarity : row.beforeSelectionPolarity,
       beforeSelectionLinks:
         row.beforeSelection === undefined ? row.excludedLinks : row.beforeSelectionLinks,
     };
@@ -50,6 +53,8 @@ export function restoreSelection(row: Row, extracted = false): Row {
     memo: extracted ? (row.extractedMemo ?? row.memo) : row.memo,
     selected: row.excluded || row.selected,
     beforeSelection: undefined,
+    polarity: extracted ? undefined : row.beforeSelectionPolarity,
+    beforeSelectionPolarity: undefined,
     excludedLinks: extracted ? undefined : row.beforeSelectionLinks,
     beforeSelectionLinks: undefined,
     excluded: undefined,

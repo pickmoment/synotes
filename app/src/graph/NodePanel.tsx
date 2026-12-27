@@ -4,6 +4,8 @@ import type { EdgeContext } from '@synotes/shared/map/edgeContext.ts';
 import { hasLink, type Library, type Entry } from '../data/index.ts';
 import { Dialog, message } from '../ui/Dialog.tsx';
 import { RecordList } from '../workspace/Records.tsx';
+import { RelationLabel } from '@synotes/shared/map/PolarityControl.tsx';
+import { relationSummary } from '@synotes/shared/graph';
 import { ConceptEditor, describe, type Action } from '../concepts/ConceptEditor.tsx';
 import { affectedRecords, idle, mergeNodes, type NodeSelection } from './selection.ts';
 import { DeleteNodesDialog } from './DeleteNodesDialog.tsx';
@@ -115,6 +117,8 @@ export default function NodePanel({
               <h2 title={word}>{word}</h2>
               <small>
                 {demo ? '예시 · ' : ''}연결된 기록 {shown.length}개
+                {shown.some((e) => e.polarity && e.words[0] === word) &&
+                  ' · 키워드 ' + shown.filter((e) => e.polarity && e.words[0] === word).length + '회'}
               </small>
             </>
           )}
@@ -230,7 +234,8 @@ export default function NodePanel({
                   <option value="">전체 기록 {edge.entries.length}개</option>
                   {edge.entries.map((entry, i) => (
                     <option key={entry.id} value={entry.id}>
-                      {i + 1}. {entry.words.join(' · ')}
+                      {i + 1}. {entry.polarity && (entry.polarity === 'negative' ? '[반] ' : '[정] ')}
+                      {entry.words.join(' · ')}
                       {entry.memo ? ' — ' + entry.memo.slice(0, 70) : ''}
                     </option>
                   ))}
@@ -244,10 +249,12 @@ export default function NodePanel({
               aria-label="연결 원본 기록"
               key={JSON.stringify([edge.key, selection.entryId])}
             >
+              <small>{relationSummary(edge.pairs.get(edge.key)!)}</small>
               {edge.shown.map((e) => (
                 <article key={e.id}>
                   <div className="row">
                     <small>{describe(e, library)}</small>
+                    <RelationLabel polarity={e.polarity} />
                     {!demo && (
                       <button className="edge-edit" onClick={() => modify(e)}>
                         <Pencil size={14} />

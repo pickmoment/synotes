@@ -15,6 +15,7 @@ import { Dialog, message } from '../ui/Dialog.tsx';
 import { applyBatch, filterRecords, type BatchAction, type Period } from './organization.ts';
 import { hydrateSessions } from './sessions.ts';
 import './organize.css';
+import { RelationLabel } from '@synotes/shared/map/PolarityControl.tsx';
 
 type Props = {
   library: Library;
@@ -83,6 +84,7 @@ function RecordCard({
         <div className="organize-meta">
           {entry.inbox ? <Inbox size={15} /> : <BookOpen size={15} color={book?.color} />}
           <span>{entry.inbox ? '수집함' : book?.name}</span>
+          <RelationLabel polarity={entry.polarity} />
           <time dateTime={entry.createdAt}>
             {yearDate.format(createdAt)} {clock.format(createdAt)}
           </time>
@@ -95,7 +97,13 @@ function RecordCard({
         </div>
         <div className="row tags">
           {entry.words.map((word) => (
-            <button key={word} type="button" className="chip" onClick={() => pick(word)}>
+            <button
+              key={word}
+              type="button"
+              className="chip"
+              data-keyword={(!!entry.polarity && word === entry.words[0]) || undefined}
+              onClick={() => pick(word)}
+            >
               {word}
             </button>
           ))}

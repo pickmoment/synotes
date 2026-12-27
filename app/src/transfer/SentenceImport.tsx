@@ -8,7 +8,14 @@ import {
   type ReactNode,
 } from 'react';
 import { BookOpen, ClipboardPaste, ScanText, WandSparkles } from 'lucide-react';
-import { formatConcepts, parseConcepts, validateEntry, type TextEntry } from '@synotes/shared';
+import {
+  formatConcepts,
+  parseConcepts,
+  validateEntry,
+  type TextEntry,
+  type Polarity,
+} from '@synotes/shared';
+import { PolarityControl, polarityShortcut } from '@synotes/shared/map/PolarityControl.tsx';
 import { analyze, type AnalysisEntry } from '@synotes/shared/analysis/analysis.ts';
 import { suggestConcepts } from '@synotes/shared/analysis/ai/concepts.ts';
 import { AnalysisError } from '@synotes/shared/analysis/ai/chrome.ts';
@@ -41,7 +48,10 @@ export function SentenceImport({ draft, update, index, actions, setWorking }: Pr
   const { raw, analyzed, entries, overrides } = draft;
   const [dictionary, setDictionary] = useState(readDictionary);
   const [settings, configure] = useState(false);
-  const [editing, edit] = useState<{ line: number; concepts: string; memo: string }>();
+  const [editing, edit] = useState<{ line: number; concepts: string; memo: string; polarity?: Polarity }>();
+  function setPolarity(polarity: Polarity) {
+    if (editing) edit({ ...editing, polarity });
+  }
   const [suggestions, propose] = useState<Suggestion[]>([]);
   const [progress, report] = useState('');
   const [notice, tell] = useState('');
@@ -153,7 +163,7 @@ export function SentenceImport({ draft, update, index, actions, setWorking }: Pr
   function replace(changes: Map<number, TextEntry>) {
     const next = entries.map((e, i) => {
       const changed = changes.get(i + 1);
-      return changed ? { ...e, words: changed.words, memo: changed.memo } : e;
+      return changed ? { ...e, words: changed.words, memo: changed.memo, polarity: changed.polarity } : e;
     });
     update({ ...draft, entries: next, previous: { raw, analyzed: raw, entries, overrides } });
     edit(undefined);
@@ -163,7 +173,11 @@ export function SentenceImport({ draft, update, index, actions, setWorking }: Pr
   }
   function applyEdit() {
     if (!editing) return;
-    const entry = { words: parseConcepts(editing.concepts), memo: editing.memo.trim() };
+    const entry = {
+      words: parseConcepts(editing.concepts),
+      polarity: editing.polarity,
+      memo: editing.memo.trim(),
+    };
     const error = validateEntry(entry);
     if (error) return fail(error);
     if (resolveAliases(entry.words, index.library).length < 2)
@@ -201,9 +215,14 @@ export function SentenceImport({ draft, update, index, actions, setWorking }: Pr
                   취소
                 </button>
               </div>
+              <div className="row">
+                <PolarityControl value={editing.polarity} select={setPolarity} />
+                <small>정·반을 선택하면 첫 단어가 키워드가 됩니다.</small>
+              </div>
               <label>
                 개념
                 <textarea
+                  onKeyDown={(e) => polarityShortcut(e, setPolarity)}
                   autoFocus
                   rows={2}
                   value={editing.concepts}
@@ -214,6 +233,7 @@ export function SentenceImport({ draft, update, index, actions, setWorking }: Pr
                 메모
                 <textarea
                   rows={5}
+                  onKeyDown={(e) => polarityShortcut(e, setPolarity)}
                   value={editing.memo}
                   onChange={(e) => edit({ ...editing, memo: e.target.value })}
                 />
@@ -336,7 +356,13 @@ export function SentenceImport({ draft, update, index, actions, setWorking }: Pr
           edit={(row) => {
             fail('');
             tell('');
-            edit({ line: row.line, concepts: formatConcepts(entries[row.line - 1].words), memo: row.memo });
+            const original = entries[row.line - 1];
+            edit({
+              line: row.line,
+              concepts: formatConcepts(original.words),
+              polarity: original.polarity,
+              memo: row.memo,
+            });
           }}
         />
       </div>

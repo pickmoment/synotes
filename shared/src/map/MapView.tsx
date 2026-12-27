@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useState, useRef, useEffect } from 'react';
 import { Minus, Plus, Scan, Network, MousePointer2 } from 'lucide-react';
-import type { graphOf } from '../graph.ts';
+import { relationSummary, type graphOf } from '../graph.ts';
 import type { Notebook, Entry } from './types.ts';
 import { MapFilters } from './MapFilters.tsx';
 import type { MapFilter } from './filter.ts';
@@ -85,6 +85,8 @@ export default function MapView({
   );
   const chosen = new Set(words);
   const previewWord = nodePreview?.words[0];
+  const keywordCount = nodes.find((n) => n.word === previewWord)?.keywordCount;
+  const hasKeywords = nodes.some((n) => n.keywordCount);
   const near = new Set(
     lines.flatMap((l) =>
       l.from.word === active ? [l.to.word] : l.to.word === active ? [l.from.word] : [],
@@ -149,6 +151,7 @@ export default function MapView({
           <EdgeTip
             hover={overEdge}
             entries={context.shown}
+            description={relationSummary(context.pairs.get(context.key)!)}
             editable={!demo && mode !== 'comparison'}
             canSelect={!many || !!edge}
           />
@@ -161,6 +164,7 @@ export default function MapView({
               previewWord
                 ? [
                     shared.has(previewWord) && '공통 개념',
+                    keywordCount && '키워드 ' + keywordCount + '회',
                     activation.has(previewWord) && '활성화 ' + percentage(activation.get(previewWord)!),
                   ]
                     .filter(Boolean)
@@ -282,7 +286,6 @@ export default function MapView({
             <EdgeLayer
               lines={lines}
               dense={dense}
-              colors={colors}
               activation={activation}
               active={active}
               chosen={chosen}
@@ -296,6 +299,7 @@ export default function MapView({
               const strength = activation.get(n.word);
               const intensity = strength ? percentage(strength) : undefined;
               const r = n.radius;
+              const keyword = context ? context.keywords.has(n.word) : !!n.keywordCount;
               const textScale = labels?.scale ?? 1;
               return (
                 <button
@@ -315,7 +319,12 @@ export default function MapView({
                         : undefined
                   }
                   data-activation={intensity}
-                  aria-description={intensity ? '활성화 강도 ' + intensity : undefined}
+                  data-keyword={keyword || undefined}
+                  aria-description={
+                    [keyword && '키워드', intensity && '활성화 강도 ' + intensity]
+                      .filter(Boolean)
+                      .join(' · ') || undefined
+                  }
                   aria-pressed={chosen.has(n.word)}
                   data-edge={
                     context?.members.has(n.word)
@@ -400,6 +409,14 @@ export default function MapView({
             })}
           </div>
         </div>
+        {hasKeywords && (
+          <div className="relation-legend">
+            <span>◎ 키워드</span>
+            <span className="positive">━ 정</span>
+            <span className="negative">━ 반</span>
+            <span>─ 함께 기록</span>
+          </div>
+        )}
       </div>
       <div className="zoom">
         <SpreadControl {...prefs} />

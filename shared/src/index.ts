@@ -1,4 +1,6 @@
+export type Polarity = 'positive' | 'negative';
 export type TextEntry = {
+  polarity?: Polarity;
   words: string[];
   excludedLinks?: [string, string][];
   memo: string;
@@ -64,7 +66,11 @@ function readRecord(line: string, withMemo = true): Pick<TextEntry, 'words' | 'm
   let memo = '';
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
-    if (ch === '\\' && i + 1 < line.length && '\\,，、|#@'.includes(line[i + 1])) {
+    if (
+      ch === '\\' &&
+      i + 1 < line.length &&
+      ('\\,，、|#@'.includes(line[i + 1]) || (withMemo && line[i + 1] === '-'))
+    ) {
       word += line[++i];
     } else if (withMemo && ch === '|') {
       memo = line
@@ -79,6 +85,19 @@ function readRecord(line: string, withMemo = true): Pick<TextEntry, 'words' | 'm
   }
   words.push(normalizeWord(word));
   return { words, memo };
+}
+
+// Only the start of a record carries a sign. A literal leading hyphen is escaped.
+function splitRecord(input: string) {
+  const value = input.trimStart();
+  if (value.startsWith('-')) return { polarity: 'negative' as const, body: value.slice(1).trimStart() };
+  if (/^@neutral(?:\s|$)/u.test(value)) return { polarity: undefined, body: value.slice(8).trimStart() };
+  return { polarity: 'positive' as const, body: value };
+}
+
+export function setRecordPolarity(line: string, sign: Polarity) {
+  const { body } = splitRecord(line);
+  return (sign === 'negative' ? '-' : '') + body.replace(/^[#@-]/u, '\\$&');
 }
 
 export function parseText(text: string): ParsedText {
@@ -112,7 +131,13 @@ export function parseText(text: string): ParsedText {
       else delete context[key];
       continue;
     }
-    const entry: TextEntry & { line: number } = { ...context, ...readRecord(value), line };
+    const { polarity, body } = splitRecord(value);
+    const entry: TextEntry & { line: number } = {
+      ...context,
+      ...readRecord(body),
+      ...(polarity && { polarity }),
+      line,
+    };
     if (unlink) {
       const directive = unlink;
       unlink = undefined;
@@ -151,6 +176,11 @@ export function formatConcepts(words: readonly string[]) {
   return words.map(escapeWord).join(', ');
 }
 
+function formatRecord({ words, polarity }: Pick<TextEntry, 'words' | 'polarity'>) {
+  const body = formatConcepts(words).replace(/^-/, '\\-');
+  return (polarity === 'negative' ? '-' : polarity ? '' : '@neutral ') + body;
+}
+
 export function formatText(entries: readonly TextEntry[]) {
   const lines: string[] = [];
   let previous: Partial<TextEntry> = {};
@@ -171,7 +201,7 @@ export function formatText(entries: readonly TextEntry[]) {
       lines.push('@unlink ' + pairs.join(' '));
     }
     const body = memo.replaceAll('\\', '\\\\').replaceAll('\n', '\\n').replaceAll('\r', '\\r');
-    lines.push(formatConcepts(words) + (body ? ' | ' + body : ''));
+    lines.push(formatRecord(entry) + (body ? ' | ' + body : ''));
     previous = entry;
   }
   return lines.join('\n');

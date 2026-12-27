@@ -69,7 +69,7 @@ function validateEntry(value: unknown, extended: boolean): Entry {
     !isRecord(
       value,
       ['id', 'bookId', 'words', 'memo', 'createdAt'],
-      extended ? ['inbox', 'sessionId', 'sessionName', 'group', 'excludedLinks'] : [],
+      extended ? ['inbox', 'sessionId', 'sessionName', 'group', 'excludedLinks', 'polarity'] : [],
     ) ||
     !isText(value.id) ||
     !isText(value.bookId) ||
@@ -98,6 +98,11 @@ function validateEntry(value: unknown, extended: boolean): Entry {
     memo: value.memo,
     createdAt: value.createdAt,
   };
+  if (value.polarity !== undefined) {
+    if (value.polarity !== 'positive' && value.polarity !== 'negative')
+      throw Error('기록의 긍정·부정 정보를 확인해 주세요.');
+    entry.polarity = value.polarity;
+  }
   if (value.inbox !== undefined) {
     if (typeof value.inbox !== 'boolean') throw Error('수집함 상태를 확인해 주세요.');
     entry.inbox = value.inbox;

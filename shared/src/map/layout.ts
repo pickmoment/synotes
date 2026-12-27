@@ -206,7 +206,7 @@ export function layout(
   const lines = graph.links.map((l) => ({
     from: map.get(l.source)!,
     to: map.get(l.target)!,
-    weight: l.weight,
+    ...l,
   }));
   if (positions) {
     for (const n of nodes) {

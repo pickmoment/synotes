@@ -5,6 +5,7 @@ import { restoreMap } from './mapEdits.ts';
 import { MapButton } from './MapButton.tsx';
 import { restoreSelection } from './selection.ts';
 import { LabelReview } from './LabelReview.tsx';
+import { PolarityControl, polarityShortcut } from '@synotes/shared/map/PolarityControl.tsx';
 
 type Props = {
   rows: Row[];
@@ -187,7 +188,13 @@ export function Review({ rows, update, add, sourceIds, saveFailed, close, saving
           const links = toEntry(row).excludedLinks;
           const mapRestore = restoring?.kind === 'map' && row.beforeMap;
           return (
-            <article key={row.id} className={row.excluded ? 'excluded' : row.selected ? 'selected' : ''}>
+            <article
+              key={row.id}
+              className={row.excluded ? 'excluded' : row.selected ? 'selected' : ''}
+              onKeyDown={(e) => {
+                if (!row.excluded) polarityShortcut(e, (polarity) => edit(row.id, { polarity }));
+              }}
+            >
               <div className="line">
                 <label className="check">
                   <input
@@ -203,6 +210,11 @@ export function Review({ rows, update, add, sourceIds, saveFailed, close, saving
                       : n + '. ' + (row.title || row.group || '기록')}
                   </span>
                 </label>
+                <PolarityControl
+                  value={row.polarity}
+                  disabled={row.excluded}
+                  select={(polarity) => edit(row.id, { polarity })}
+                />
                 <button aria-label={'기록 삭제 ' + n} onClick={() => askDelete([row.id])}>
                   <Trash2 />
                 </button>
@@ -217,7 +229,7 @@ export function Review({ rows, update, add, sourceIds, saveFailed, close, saving
                 rows={1}
                 aria-label={'개념 ' + n}
                 className="concepts"
-                placeholder="개념, 연결할 개념"
+                placeholder="키워드, 관련 단어"
                 value={row.concepts}
                 onChange={(e) => edit(row.id, { concepts: e.target.value.replace(/\r?\n/g, ', ') })}
               />
@@ -225,7 +237,8 @@ export function Review({ rows, update, add, sourceIds, saveFailed, close, saving
               {(row.beforeMap ||
                 row.beforeSelection !== undefined ||
                 (row.extractedConcepts &&
-                  (row.extractedConcepts !== row.concepts ||
+                  (row.polarity ||
+                    row.extractedConcepts !== row.concepts ||
                     row.excluded ||
                     links ||
                     (row.extractedMemo !== undefined && row.extractedMemo !== row.memo)))) && (

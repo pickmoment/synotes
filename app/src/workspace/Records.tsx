@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatConcepts } from '@synotes/shared';
+import { PolarityControl, polarityShortcut, RelationLabel } from '@synotes/shared/map/PolarityControl.tsx';
 import { BookOpen, Pencil, Trash2, Brain, ArrowRight } from 'lucide-react';
 import type { Entry, Notebook } from '../data/index.ts';
 import { Dialog, message } from '../ui/Dialog.tsx';
@@ -17,6 +18,7 @@ export function RecordList({ entries, books, pick, modify }: Props & { modify?: 
             <div className="row meta">
               <BookOpen size={15} color={book.color} />
               <span>{e.inbox ? '수집함' : book.name}</span>
+              <RelationLabel polarity={e.polarity} />
               {e.createdAt && <time>{new Date(e.createdAt).toLocaleDateString('ko-KR')}</time>}
               {modify && (
                 <button className="icon" aria-label="기록 수정" onClick={() => modify(e)}>
@@ -26,7 +28,12 @@ export function RecordList({ entries, books, pick, modify }: Props & { modify?: 
             </div>
             <div className="row tags">
               {e.words.map((w) => (
-                <button key={w} className="chip" onClick={() => pick(w)}>
+                <button
+                  key={w}
+                  className="chip"
+                  data-keyword={(!!e.polarity && w === e.words[0]) || undefined}
+                  onClick={() => pick(w)}
+                >
                   {w}
                 </button>
               ))}
@@ -42,12 +49,13 @@ export function RecordList({ entries, books, pick, modify }: Props & { modify?: 
 type EditProps = { entry: Entry; close: () => void; save: (entry?: Entry) => Promise<void> };
 export function EditDialog({ entry, close, save }: EditProps) {
   const [words, change] = useState(formatConcepts(entry.words));
+  const [polarity, setPolarity] = useState(entry.polarity);
   const [memo, setMemo] = useState(entry.memo);
   const [error, fail] = useState('');
   const [removing, remove] = useState(false);
   async function submit() {
     try {
-      await save(removing ? undefined : editEntry([entry], entry.id, words, memo)[0]);
+      await save(removing ? undefined : editEntry([entry], entry.id, words, memo, polarity)[0]);
       close();
     } catch (e) {
       fail(message(e));
@@ -59,13 +67,29 @@ export function EditDialog({ entry, close, save }: EditProps) {
         <p>이 기록에서 만든 연결만 사라집니다.</p>
       ) : (
         <>
+          <div className="row">
+            <PolarityControl value={polarity} select={setPolarity} />
+            <small>
+              {polarity ? '첫 단어가 키워드입니다.' : '정·반을 선택하면 첫 단어가 키워드가 됩니다.'}
+            </small>
+          </div>
           <label>
             기록 단어
-            <input data-first value={words} onChange={(e) => change(e.target.value)} />
+            <input
+              data-first
+              value={words}
+              onKeyDown={(e) => polarityShortcut(e, setPolarity)}
+              onChange={(e) => change(e.target.value)}
+            />
           </label>
           <label>
             메모
-            <textarea maxLength={2000} value={memo} onChange={(e) => setMemo(e.target.value)} />
+            <textarea
+              maxLength={2000}
+              value={memo}
+              onKeyDown={(e) => polarityShortcut(e, setPolarity)}
+              onChange={(e) => setMemo(e.target.value)}
+            />
           </label>
         </>
       )}
@@ -108,6 +132,7 @@ export function Review({ entries }: { entries: Entry[] }) {
         기억 복습 · {(index % eligible.length) + 1} / {eligible.length}
       </small>
       <h2>{e.words[0]}</h2>
+      <RelationLabel polarity={e.polarity} />
       <p>{visible ? '함께 기록한 단어' : '어떤 단어를 함께 적었나요?'}</p>
       <div className="row tags">
         {e.words.slice(1).map((w, i) => (

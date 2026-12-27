@@ -1,5 +1,3 @@
-import type { graphOf } from '../graph.ts';
-
 export type SpreadSettings = {
   enabled: boolean;
   depth: number;
@@ -45,7 +43,7 @@ export function percentage(strength: number) {
 }
 
 export function spread(
-  links: ReturnType<typeof graphOf>['links'],
+  links: { source: string; target: string; weight: number }[],
   sources: string[],
   settings: SpreadSettings,
 ) {

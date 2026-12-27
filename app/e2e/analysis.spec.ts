@@ -73,7 +73,7 @@ test('offline Korean and English analysis, selection, editing, map and import', 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await button(page, '텍스트 내보내기').click();
   await expect(page.getByLabel('내보낼 텍스트')).toHaveValue(
-    '독서, 토론 | 독서 모임\nAPI, model | ' + english,
+    '@neutral 독서, 토론 | 독서 모임\n@neutral API, model | ' + english,
   );
   await button(page, '닫기').click();
   await button(page, '되돌리기').click();
@@ -104,7 +104,7 @@ test('mobile dictionary survives reload and applies before import to a notebook'
   await dialog.getByRole('button', { name: '텍스트 내보내기' }).click();
   await page.getByLabel('내보낼 노트').selectOption({ label: '내 노트' });
   await expect(page.getByLabel('내보낼 텍스트')).toHaveValue(
-    '공공 기관, 국회 | 공공기관과 국회가 논의한다.',
+    '@neutral 공공 기관, 국회 | 공공기관과 국회가 논의한다.',
   );
 });
 

@@ -1,8 +1,27 @@
+import type { Polarity } from './index.ts';
+
 export function uniqueWords(words: string[]): string[] {
   return [...new Set(words.map((word) => word.trim().normalize('NFC')).filter(Boolean))];
 }
 
-type GraphEntry = { words: string[]; bookId?: string; excludedLinks?: [string, string][] };
+type GraphEntry = {
+  words: string[];
+  polarity?: Polarity;
+  bookId?: string;
+  excludedLinks?: [string, string][];
+};
+export type LinkCounts = { weight: number; positive: number; negative: number };
+
+export function relationSummary({ weight, positive, negative }: LinkCounts) {
+  const together = weight - positive - negative;
+  return [
+    positive && '긍정 ' + positive + '건',
+    negative && '부정 ' + negative + '건',
+    together && '함께 기록 ' + together + '건',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 // After a merge, a pair stays disconnected only if every original pair was disconnected.
 export function remapLinks(entry: GraphEntry, rename: (word: string) => string | undefined) {
@@ -36,26 +55,32 @@ export function hasLink(entry: GraphEntry, a: string, b: string) {
 }
 
 export function graphOf(entries: GraphEntry[]): {
-  nodes: { word: string; count: number; bookId: string }[];
-  links: { source: string; target: string; weight: number }[];
+  nodes: { word: string; count: number; bookId: string; keywordCount: number }[];
+  links: ({ source: string; target: string } & LinkCounts)[];
 } {
-  const words = new Map<string, { count: number; books: Map<string, number> }>();
-  const pairs = new Map<string, Map<string, number>>();
+  const words = new Map<string, { count: number; keywordCount: number; books: Map<string, number> }>();
+  const pairs = new Map<string, Map<string, LinkCounts>>();
 
   for (const entry of entries) {
-    const entryWords = uniqueWords(entry.words).sort();
+    const entryWords = uniqueWords(entry.words);
+    const keyword = entry.polarity && entryWords[0];
+    entryWords.sort();
     for (const [index, word] of entryWords.entries()) {
-      const node = words.get(word) ?? { count: 0, books: new Map<string, number>() };
+      const node = words.get(word) ?? { count: 0, keywordCount: 0, books: new Map<string, number>() };
       node.count += 1;
+      if (word === keyword) node.keywordCount++;
       const bookId = entry.bookId ?? '';
       node.books.set(bookId, (node.books.get(bookId) ?? 0) + 1);
       words.set(word, node);
 
-      const targets = pairs.get(word) ?? new Map<string, number>();
+      const targets = pairs.get(word) ?? new Map<string, LinkCounts>();
       for (let next = index + 1; next < entryWords.length; next += 1) {
         const target = entryWords[next];
         if (excluded(entry, word, target)) continue;
-        targets.set(target, (targets.get(target) ?? 0) + 1);
+        const counts = targets.get(target) ?? { weight: 0, positive: 0, negative: 0 };
+        counts.weight++;
+        if (entry.polarity && (word === keyword || target === keyword)) counts[entry.polarity]++;
+        targets.set(target, counts);
       }
       pairs.set(word, targets);
     }
@@ -70,10 +95,10 @@ export function graphOf(entries: GraphEntry[]): {
         highestCount = count;
       }
     }
-    return { word, count: node.count, bookId };
+    return { word, count: node.count, bookId, keywordCount: node.keywordCount };
   });
   const links = Array.from(pairs, ([source, targets]) =>
-    Array.from(targets, ([target, weight]) => ({ source, target, weight })),
+    Array.from(targets, ([target, counts]) => ({ source, target, ...counts })),
   ).flat();
   return { nodes, links };
 }

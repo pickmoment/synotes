@@ -1,0 +1,68 @@
+.polarity-control {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: fit-content;
+  gap: 2px;
+  padding: 3px;
+  background: #f1f2f7;
+  border-radius: 10px;
+}
+.polarity-control button[data-sign] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  min-width: 35px;
+  padding: 4px 9px;
+  font-size: 13px;
+  font-weight: 650;
+  border: none;
+  color: #62677b;
+  background: transparent;
+  border-radius: 7px;
+}
+.polarity-control button[data-sign]:hover {
+  background: white;
+}
+.polarity-control button[data-sign][aria-pressed='true'] {
+  color: white;
+  background: #087751;
+  box-shadow: 0 1px 3px #24334822;
+}
+.polarity-control button[data-sign='negative'][aria-pressed='true'] {
+  background: #be3046;
+}
+.polarity-control button[data-sign] kbd {
+  display: none;
+  color: inherit;
+  font: 500 10px system-ui;
+  opacity: 0.92;
+  background: transparent;
+  margin: 0;
+  padding: 0;
+  border: none;
+  visibility: visible;
+}
+@media (min-width: 900px) {
+  .composer-entry .polarity-control button[data-sign] kbd {
+    display: inline;
+  }
+}
+.relation-label {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.relation-label.positive {
+  color: #046c4c;
+  background: #e0f6ee;
+}
+.relation-label.negative {
+  color: #b0243b;
+  background: #ffeaed;
+}

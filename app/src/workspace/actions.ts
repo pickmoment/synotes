@@ -1,5 +1,5 @@
 import { parseWords, type Entry } from '../data/index.ts';
-import { formatConcepts } from '@synotes/shared';
+import { formatConcepts, type Polarity } from '@synotes/shared';
 
 export const toggleBook = (selection: string[], id: string) =>
   selection.includes(id) ? selection.filter((key) => key !== id) : [...selection, id];
@@ -15,7 +15,9 @@ export function combineWords(chips: string[], text: string) {
   return words;
 }
 
-export function editEntry(entries: Entry[], id: string, text: string, memo: string) {
-  const words = combineWords([], text);
-  return entries.map((entry) => (entry.id === id ? { ...entry, words, memo: memo.trim() } : entry));
+export function editEntry(entries: Entry[], id: string, text: string, memo: string, polarity?: Polarity) {
+  return entries.map((entry) => {
+    if (entry.id !== id) return entry;
+    return { ...entry, words: combineWords([], text), memo: memo.trim(), ...(polarity && { polarity }) };
+  });
 }

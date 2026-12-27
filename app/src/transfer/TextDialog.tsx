@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { setRecordPolarity } from '@synotes/shared';
 import { ClipboardPaste, Copy, Download, FileInput, FileOutput } from 'lucide-react';
 import type { Library } from '../data/index.ts';
 import { Dialog, message } from '../ui/Dialog.tsx';
@@ -9,6 +10,7 @@ import './transfer.css';
 
 type Props = {
   initial: 'import' | 'export';
+  pasted?: string;
   library: Library;
   close: () => void;
   save: (next: Library, destination: string) => Promise<void>;
@@ -122,12 +124,12 @@ function ExportPanel({ library }: { library: Library }) {
   );
 }
 
-export default function TextDialog({ initial, library, close, save }: Props) {
+export default function TextDialog({ initial, pasted = '', library, close, save }: Props) {
   const [sentences, setSentences] = useState(false);
   const [draft, setDraft] = useState(emptyDraft);
   const [working, setWorking] = useState(false);
   const [importing, setImporting] = useState(initial === 'import');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(pasted);
   const [destination, setDestination] = useState('');
   const [overrides, setOverrides] = useState(new Map<number, boolean>());
   const [error, fail] = useState('');
@@ -293,8 +295,9 @@ export default function TextDialog({ initial, library, close, save }: Props) {
                     <details>
                       <summary>입력 형식 안내</summary>
                       <p>
-                        쉼표로 단어를 나누고 | 뒤에 메모를 적습니다. 첫 단어가 복습 단서입니다. 기존 별칭은
-                        대표 이름으로 바뀝니다.
+                        첫 단어가 키워드입니다. 미리보기에서 정(긍정)과 반(부정)을 선택할 수 있습니다. 반은
+                        텍스트 맨 앞에 -로 표시됩니다. @neutral은 관계를 지정하지 않은 기록입니다. 쉼표로
+                        단어를 나누고 | 뒤에 메모를 적습니다. 기존 별칭은 대표 이름으로 바뀝니다.
                       </p>
                       <p>
                         선택 사항으로 # 제목, @source 웹 주소, ## 그룹을 각각 한 줄에 적으면 아래 기록에
@@ -321,6 +324,12 @@ export default function TextDialog({ initial, library, close, save }: Props) {
                     selected={selected}
                     index={index}
                     choose={choose}
+                    setPolarity={(row, sign) => {
+                      if (row.polarity === sign) return;
+                      const lines = text.split(/\r\n?|\n/u);
+                      lines[row.line - 1] = setRecordPolarity(lines[row.line - 1], sign);
+                      setText(lines.join('\n'));
+                    }}
                     chooseAll={(all) => setOverrides(new Map(rows.map((row) => [row.line, all])))}
                   />
                 </div>

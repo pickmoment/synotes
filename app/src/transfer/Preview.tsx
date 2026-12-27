@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { List, Network, Pencil } from 'lucide-react';
 import { edgeKey } from '@synotes/shared/map/edgeContext.ts';
 import { layout } from '@synotes/shared/map/layout.ts';
+import { relationStrokes } from '@synotes/shared/map/relations.ts';
+import type { Polarity } from '@synotes/shared';
+import { RelationLabel, PolarityControl, polarityShortcut } from '@synotes/shared/map/PolarityControl.tsx';
 import { previewGraph, type LibraryIndex, type Row } from './text.ts';
 
 type Props = {
@@ -11,6 +14,7 @@ type Props = {
   choose: (row: Row) => void;
   chooseAll: (all: boolean) => void;
   edit?: (row: Row) => void;
+  setPolarity?: (row: Row, value: Polarity) => void;
   locked?: boolean;
 };
 
@@ -34,25 +38,28 @@ function MiniMap({
         role="img"
         aria-label="선택한 기록의 지식 지도"
       >
-        {lines.map(({ from, to }) => {
+        {lines.flatMap((line) => {
+          const { from, to } = line;
           const key = edgeKey(from.word, to.word);
           const known = index.links.has(key);
-          return (
+          return relationStrokes(from, to, line).map(({ kind, color, transform, width }) => (
             <line
-              key={key}
+              key={key + kind}
+              transform={transform}
               x1={from.x}
               y1={from.y}
               x2={to.x}
               y2={to.y}
-              stroke={known ? '#9da3b7' : '#16a387'}
+              stroke={color}
               strokeDasharray={known ? '4 4' : undefined}
-              strokeWidth="2"
+              strokeWidth={width}
             />
-          );
+          ));
         })}
-        {nodes.map(({ word, x, y }) => (
+        {nodes.map(({ word, x, y, keywordCount }) => (
           <g key={word} transform={'translate(' + x + ',' + y + ')'}>
             <title>{word}</title>
+            {!!keywordCount && <circle r={10} fill="none" stroke="#504780" strokeWidth={1.6} />}
             <circle
               r={8}
               stroke="white"
@@ -77,7 +84,7 @@ function MiniMap({
   );
 }
 
-export function Preview({ rows, selected, index, choose, chooseAll, edit, locked }: Props) {
+export function Preview({ rows, selected, index, choose, chooseAll, edit, locked, setPolarity }: Props) {
   const [map, setMap] = useState(false);
   const { graph, oldWords, oldLinks } = useMemo(() => previewGraph(selected, index), [selected, index]);
   const chosen = new Set(selected);
@@ -145,17 +152,26 @@ export function Preview({ rows, selected, index, choose, chooseAll, edit, locked
           </div>
           {showMap ? (
             <>
-              <small>회색 점과 점선은 기존 개념과 연결입니다. 선택한 기록만 표시합니다.</small>
+              <small>
+                ◎ 키워드 · 녹색은 긍정, 빨간색은 부정, 회색 선은 함께 기록한 단어입니다. 회색 점과 점선은
+                기존 개념과 연결입니다.
+              </small>
               <MiniMap graph={graph} index={index} />
             </>
           ) : (
             <>
               {!!duplicates && (
-                <small>단어와 메모가 같은 중복 후보 {duplicates}개는 처음에 선택하지 않습니다.</small>
+                <small>관계와 단어, 메모가 같은 중복 후보 {duplicates}개는 처음에 선택하지 않습니다.</small>
               )}
               <div className="transfer-list">
                 {rows.map((row) => (
-                  <div key={row.line} className="transfer-item">
+                  <div
+                    key={row.line}
+                    className="transfer-item"
+                    onKeyDown={(e) => {
+                      if (setPolarity && !locked) polarityShortcut(e, (sign) => setPolarity(row, sign));
+                    }}
+                  >
                     <label>
                       <input
                         type="checkbox"
@@ -172,8 +188,13 @@ export function Preview({ rows, selected, index, choose, chooseAll, edit, locked
                           {row.duplicate && <strong>{row.duplicate}</strong>}
                         </small>
                         <span className="row wrap">
+                          {!setPolarity && <RelationLabel polarity={row.polarity} />}
                           {row.words.map((word) => (
-                            <span key={word} className={'chip' + (index.words.has(word) ? ' known' : '')}>
+                            <span
+                              key={word}
+                              data-keyword={(!!row.polarity && word === row.words[0]) || undefined}
+                              className={'chip' + (index.words.has(word) ? ' known' : '')}
+                            >
                               {word}
                             </span>
                           ))}
@@ -187,6 +208,13 @@ export function Preview({ rows, selected, index, choose, chooseAll, edit, locked
                         )}
                       </span>
                     </label>
+                    {setPolarity && (
+                      <PolarityControl
+                        value={row.polarity}
+                        disabled={locked}
+                        select={(sign) => setPolarity(row, sign)}
+                      />
+                    )}
                     {edit && (
                       <button
                         disabled={locked}

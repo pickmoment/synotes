@@ -1,10 +1,11 @@
 import { flushSync } from 'react-dom';
-import { formatConcepts, parseConcepts } from '@synotes/shared';
-import { useRef, useState, type ReactNode, type KeyboardEvent, type RefObject } from 'react';
+import { formatConcepts, parseConcepts, type Polarity } from '@synotes/shared';
+import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent, type RefObject } from 'react';
 import { ArrowUp, BookOpen, ChevronDown, FileInput, Inbox, NotebookPen, Pin, X } from 'lucide-react';
 import { type Library, type Entry } from '../data/index.ts';
 import { resolveAliases, suggestWithAliases } from '../concepts/actions.ts';
 import { combineWords } from './actions.ts';
+import { PolarityControl, polarityShortcut } from '@synotes/shared/map/PolarityControl.tsx';
 import { message } from '../ui/Dialog.tsx';
 
 type Props = {
@@ -16,7 +17,7 @@ type Props = {
   library: Library;
   bookId: string;
   choose: (id: string) => void;
-  batch: () => void;
+  batch: (text?: string) => void;
   save: (entry: Entry) => Promise<void>;
 };
 export function Composer({
@@ -32,6 +33,7 @@ export function Composer({
   children,
 }: Props) {
   const [chips, setChips] = useState<string[]>([]);
+  const [polarity, setPolarity] = useState<Polarity>('positive');
   const [text, setText] = useState('');
   const memoInput = useRef<HTMLTextAreaElement>(null);
   function focusMemo() {
@@ -44,6 +46,31 @@ export function Composer({
   const [cursor, move] = useState(-1);
   const [error, fail] = useState('');
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (readOnly || busy) return;
+    function shortcut(event: globalThis.KeyboardEvent) {
+      if (
+        !event.altKey ||
+        document.querySelector('dialog[open]') ||
+        !input.current?.getClientRects().length
+      )
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target !== input.current &&
+        target !== memoInput.current &&
+        (target.isContentEditable || target.matches('input, textarea, select'))
+      )
+        return;
+      polarityShortcut(event, (sign) => {
+        setPolarity(sign);
+        if (target !== memoInput.current) input.current?.focus();
+      });
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [input, busy, readOnly]);
   const book = library.books.find((b) => b.id === bookId);
   const parts = parseConcepts(text);
   const query = parts.pop()!;
@@ -77,6 +104,7 @@ export function Composer({
       setBusy(true);
       await save({
         words,
+        polarity,
         id: crypto.randomUUID(),
         bookId: book?.id ?? library.books[0].id,
         inbox: !book,
@@ -84,6 +112,7 @@ export function Composer({
         createdAt: new Date().toISOString(),
       });
       setChips([]);
+      setPolarity('positive');
       setText('');
       setMemo('');
       if (document.activeElement === memoInput.current) input.current?.focus();
@@ -151,74 +180,88 @@ export function Composer({
               ))}
             </div>
           )}
-          <div className="input-line">
-            {pinned.map((word) => (
-              <button
-                key={'pin:' + word}
-                className="chip pinned"
-                aria-label={word + ' 선택 해제'}
-                title="다음 기록에도 포함 · Esc로 전체 선택 해제"
-                disabled={busy}
-                onClick={() => {
-                  unpin(word);
-                  fail('');
-                  input.current?.focus();
-                }}
-              >
-                <Pin size={13} />
-                {word}
-                <X size={13} />
-              </button>
-            ))}
-            {chips.map(
-              (word, i) =>
-                !pinned.includes(word) && (
-                  <button
-                    key={'chip:' + word}
-                    className="chip"
-                    onClick={() => setChips(chips.filter((_, n) => n !== i))}
-                  >
-                    {word}
-                    <X size={13} />
-                  </button>
-                ),
-            )}
-            <input
-              aria-label="단어 입력"
-              aria-keyshortcuts="/ Shift+Enter"
-              autoComplete="off"
-              readOnly={busy}
-              ref={input}
-              placeholder={
-                pinned.length
-                  ? '연결할 단어'
-                  : chips.length
-                    ? '다음 단어'
-                    : '연결할 단어를 쉼표로 구분해 보세요'
-              }
-              value={text}
-              onKeyDown={handleKey}
-              onChange={(e) => {
-                setText(e.target.value);
-                move(-1);
-                setActive(true);
-                fail('');
-              }}
-              onFocus={() => setActive(true)}
-              onBlur={() => {
-                setActive(false);
-                move(-1);
-              }}
-              onPaste={(e) => {
-                if (busy) return;
-                const list = e.clipboardData.getData('text');
-                if (/[\r\n]/.test(list)) {
-                  e.preventDefault();
-                  chip([text, list].join(','));
-                }
+          <div className="composer-entry">
+            <PolarityControl
+              value={polarity}
+              disabled={busy}
+              select={(sign) => {
+                setPolarity(sign);
+                if (document.activeElement !== memoInput.current) input.current?.focus();
               }}
             />
-            {!chips.length && !text && <kbd aria-hidden="true">/</kbd>}
+            <div className="input-line">
+              {pinned.map((word) => (
+                <button
+                  key={'pin:' + word}
+                  className="chip pinned"
+                  data-keyword={word === pinned[0] || undefined}
+                  aria-label={word + ' 선택 해제'}
+                  title="다음 기록에도 포함 · Esc로 전체 선택 해제"
+                  disabled={busy}
+                  onClick={() => {
+                    unpin(word);
+                    fail('');
+                    input.current?.focus();
+                  }}
+                >
+                  <Pin size={13} />
+                  {word}
+                  <X size={13} />
+                </button>
+              ))}
+              {chips.map(
+                (word, i) =>
+                  !pinned.includes(word) && (
+                    <button
+                      key={'chip:' + word}
+                      className="chip"
+                      data-keyword={(!pinned.length && i === 0) || undefined}
+                      onClick={() => setChips(chips.filter((_, n) => n !== i))}
+                    >
+                      {word}
+                      <X size={13} />
+                    </button>
+                  ),
+              )}
+              <input
+                aria-label="단어 입력"
+                aria-keyshortcuts="/ Shift+Enter"
+                autoComplete="off"
+                readOnly={busy}
+                ref={input}
+                placeholder={
+                  pinned.length ? '연결할 단어' : chips.length ? '다음 단어' : '키워드, 관련 단어'
+                }
+                value={text}
+                onKeyDown={handleKey}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  move(-1);
+                  setActive(true);
+                  fail('');
+                }}
+                onFocus={() => setActive(true)}
+                onBlur={() => {
+                  setActive(false);
+                  move(-1);
+                }}
+                onPaste={(e) => {
+                  if (busy) return;
+                  const list = e.clipboardData.getData('text');
+                  if (/[\r\n]/.test(list)) {
+                    e.preventDefault();
+                    const rows = list
+                      .trim()
+                      .split(/\r\n?|\n/u)
+                      .filter((s) => s.trim());
+                    if (rows.length > 1 && rows.some((s) => /^\s*(-|@neutral\s)/u.test(s))) {
+                      batch(list);
+                    } else chip([text, list].join(','));
+                  }
+                }}
+              />
+              {!chips.length && !text && <kbd aria-hidden="true">/</kbd>}
+            </div>
           </div>
           {expanded && (
             <textarea
@@ -268,7 +311,7 @@ export function Composer({
               className="memo open-batch"
               title="일괄 등록"
               aria-label="일괄 등록"
-              onClick={batch}
+              onClick={() => batch()}
               disabled={busy}
             >
               <FileInput size={16} />

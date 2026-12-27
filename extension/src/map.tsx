@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Maximize, Minimize, PanelRightClose, PanelRightOpen, X } from 'lucide-react';
 import MapView from '@synotes/shared/map/MapView.tsx';
+import { RelationLabel } from '@synotes/shared/map/PolarityControl.tsx';
 import { fullMap, mapSlice } from '@synotes/shared/map/filter.ts';
 import { edgeContext } from '@synotes/shared/map/edgeContext.ts';
 import { hasLink } from '@synotes/shared/graph';
@@ -276,7 +277,8 @@ function MapTab() {
                     <option value="">전체 기록 {edge.entries.length}개</option>
                     {edge.entries.map((entry, i) => (
                       <option value={entry.id} key={entry.id}>
-                        {i + 1}. {entry.words.join(' · ')}
+                        {i + 1}. {entry.polarity && (entry.polarity === 'negative' ? '[반] ' : '[정] ')}
+                        {entry.words.join(' · ')}
                       </option>
                     ))}
                   </select>
@@ -296,6 +298,7 @@ function MapTab() {
                   <div className="source-note" key={entry.id}>
                     <div className="note-heading">
                       <small>{names.get(entry.bookId)}</small>
+                      <RelationLabel polarity={entry.polarity} />
                       {!comparison && editor.edit(originals.get(entry.id)!)}
                     </div>
                     <div>

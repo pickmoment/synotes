@@ -6,19 +6,30 @@ import {
   formatText,
   memoWithSource,
   parseText,
+  setRecordPolarity,
   validateEntry,
   type TextEntry,
 } from '@synotes/shared';
 
+test('changing a sign never turns a keyword into a directive or a second sign', () => {
+  for (const value of ['--주제, 다음', '-# 제목, 다음', '@neutral @source 예시, 다음']) {
+    const signed = setRecordPolarity(value, 'positive');
+    const result = parseText(signed).entries[0];
+    assert.deepEqual(result.words, parseText(value).entries[0].words);
+    assert.equal(result.polarity, 'positive');
+    assert.equal(parseText(setRecordPolarity(signed, 'negative')).entries[0].polarity, 'negative');
+  }
+});
+
 test('CRLF, optional memo, alternative separators and metadata resets', () => {
   const text =
     '\uFEFF# 기억\r\n@source https://example.org/a\r\n## 학습\r\n\r\n인출， 연습、학습 | 메모 | 둘\r\n##\r\n한 개념\r\n# 다음\r\n연습';
-  const first = { title: '기억', source: 'https://example.org/a' };
+  const first = { title: '기억', source: 'https://example.org/a', polarity: 'positive' };
   assert.deepEqual(parseText(text), {
     entries: [
       { ...first, group: '학습', words: ['인출', '연습', '학습'], memo: '메모 | 둘', line: 5 },
       { ...first, words: ['한 개념'], memo: '', line: 7 },
-      { title: '다음', words: ['연습'], memo: '', line: 9 },
+      { title: '다음', words: ['연습'], memo: '', line: 9, polarity: 'positive' },
     ],
     errors: [],
   });

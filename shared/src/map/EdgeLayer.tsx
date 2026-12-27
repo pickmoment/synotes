@@ -2,10 +2,11 @@ import { Fragment } from 'react';
 import type { HoveredEdge } from './EdgeTip.tsx';
 import type { layout } from './layout.ts';
 import { edgeKey, type EdgeContext } from './edgeContext.ts';
+import { relationStrokes } from './relations.ts';
+import { relationSummary } from '../graph.ts';
 
 type Props = {
   lines: ReturnType<typeof layout>['lines'];
-  colors: Map<string, string>;
   dense: boolean;
   active: string;
   activation: Map<string, number>;
@@ -15,22 +16,14 @@ type Props = {
   choose?: (words: string[]) => void;
 };
 
-export function EdgeLayer({
-  lines,
-  dense,
-  colors,
-  active,
-  activation,
-  chosen,
-  context,
-  hover,
-  choose,
-}: Props) {
+export function EdgeLayer({ lines, dense, active, activation, chosen, context, hover, choose }: Props) {
   const opacity = dense ? Math.min(0.29, Math.max(0.095, 4.2 / Math.sqrt(lines.length))) : 0.43;
   return (
     <svg width="1" height="1" aria-hidden="true">
-      {lines.map(({ from, to, weight }) => {
+      {lines.map((line) => {
+        const { from, to } = line;
         const key = edgeKey(from.word, to.word);
+        const counts = context?.pairs.get(key) ?? line;
         const selected = context?.key === key;
         const related = context?.related.has(key);
         const strength = Math.min(activation.get(from.word) ?? 0, activation.get(to.word) ?? 0);
@@ -38,49 +31,51 @@ export function EdgeLayer({
           ? from.word === active || to.word === active
           : chosen.has(from.word) && chosen.has(to.word);
         const pair = [from.word, to.word];
+        const strokes = relationStrokes(from, to, counts, selected ? 2 : related ? 0.9 : strength * 1.8);
         return (
           <Fragment key={key}>
-            <line
-              data-tip={
-                selected
-                  ? 'target'
-                  : related || (!context && (activation.size ? strength : hot))
-                    ? 'related'
-                    : undefined
-              }
-              className={selected ? 'edge-selected' : related ? 'edge-related' : undefined}
-              x1={from.x}
-              y1={from.y}
-              x2={to.x}
-              y2={to.y}
-              stroke={
-                (activation.size ? strength : hot) && !context
-                  ? '#8371e4'
-                  : from.bookId === to.bookId
-                    ? colors.get(from.bookId)
-                    : '#939ab7'
-              }
-              opacity={
-                context
-                  ? dense
-                    ? 0.035
-                    : 0.09
-                  : activation.size
-                    ? strength
-                      ? 0.23 + 0.77 * strength
-                      : dense
-                        ? 0.035
-                        : 0.08
-                    : active
-                      ? hot
-                        ? 0.87
+            {strokes.map(({ kind, color, width, transform }) => (
+              <line
+                key={kind}
+                data-relation={kind}
+                transform={transform}
+                data-tip={
+                  selected
+                    ? 'target'
+                    : related || (!context && (activation.size ? strength : hot))
+                      ? 'related'
+                      : undefined
+                }
+                className={selected ? 'edge-selected' : related ? 'edge-related' : undefined}
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                stroke={color}
+                opacity={
+                  context
+                    ? dense
+                      ? 0.035
+                      : 0.09
+                    : activation.size
+                      ? strength
+                        ? 0.23 + 0.77 * strength
                         : dense
                           ? 0.035
-                          : 0.11
-                      : opacity
-              }
-              strokeWidth={Math.min(5, 1.1 + (weight - 1) * 0.95) + strength * 1.8}
-            />
+                          : 0.08
+                      : active
+                        ? hot
+                          ? 0.87
+                          : dense
+                            ? 0.035
+                            : 0.11
+                        : kind === 'together'
+                          ? opacity
+                          : Math.min(0.84, opacity * 1.9)
+                }
+                strokeWidth={width}
+              />
+            ))}
             <path
               className="link-hit"
               d={`M${from.x},${from.y} L${to.x},${to.y}`}
@@ -102,7 +97,7 @@ export function EdgeLayer({
               }
             >
               <desc>
-                {from.word} ↔ {to.word} · 함께 입력된 기록 {weight}개
+                {from.word} ↔ {to.word} · 함께 입력된 기록 {counts.weight}개 · {relationSummary(counts)}
               </desc>
             </path>
           </Fragment>

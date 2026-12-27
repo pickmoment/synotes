@@ -129,6 +129,50 @@
 .vertex:focus-visible .orb {
   transform: scale(1.18);
 }
+.vertex[data-keyword] .orb::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.vertex[data-keyword][aria-pressed='true'] .orb,
+.vertex[data-keyword].shared-word .orb {
+  outline-offset: 8px;
+}
+.relation-legend {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: #62687c;
+  background: #fafbfeeb;
+  padding: 4px 9px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.relation-legend .positive {
+  color: #06744f;
+}
+.relation-legend .negative {
+  color: #bd2d42;
+}
+.graph-container:has(.relation-legend) .plot {
+  bottom: 34px;
+}
+@media (max-height: 600px) {
+  .relation-legend {
+    display: none;
+  }
+  .graph-container:has(.relation-legend) .plot {
+    bottom: 0;
+  }
+}
 .node-label {
   position: absolute;
   color: #303448;
@@ -292,15 +336,6 @@
 .edge-related {
   stroke-linecap: round;
   opacity: 1;
-  vector-effect: non-scaling-stroke;
-}
-.edge-selected {
-  stroke: #6441dc;
-  stroke-width: 4.5px;
-}
-.edge-related {
-  stroke: #069682;
-  stroke-width: 2.7px;
 }
 .vertex[data-edge='member'][aria-pressed='false'] .orb {
   box-shadow:

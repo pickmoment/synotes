@@ -4,8 +4,13 @@ import { graphOf, type Entry, type Library } from '../data/index.ts';
 import { edgeKey } from '@synotes/shared/map/edgeContext.ts';
 import { remapLinks } from '@synotes/shared/graph';
 
-function signature({ words, memo }: TextEntry) {
-  return JSON.stringify([[...words].sort(), memo.trim().replace(/\r\n?/g, '\n')]);
+function signature({ words, memo, polarity }: TextEntry) {
+  return JSON.stringify([
+    polarity,
+    polarity && words[0],
+    [...words].sort(),
+    memo.trim().replace(/\r\n?/g, '\n'),
+  ]);
 }
 
 export function libraryIndex(library: Library) {
@@ -34,7 +39,7 @@ export function previewEntries(
     const words = resolveAliases(entry.words, index.library);
     const excludedLinks = remapLinks(entry, (word) => resolveAliases([word], index.library)[0]);
     const memo = memoWithSource(entry);
-    const key = signature({ words, memo });
+    const key = signature({ words, memo, polarity: entry.polarity });
     const duplicate = index.records.has(key) ? '기존 기록과 중복' : seen.has(key) ? '입력 안에서 중복' : '';
     seen.add(key);
     const aliases = entry.words.filter((w) => !words.includes(w));
@@ -68,6 +73,7 @@ export function appendText(library: Library, rows: Row[], destination: string): 
       bookId: destination || library.books[0].id,
       inbox: !destination,
       words: row.words,
+      ...(row.polarity && { polarity: row.polarity }),
       ...(row.excludedLinks?.length && { excludedLinks: row.excludedLinks }),
       memo: row.memo,
       ...(row.title && { sessionName: row.title }),
@@ -79,9 +85,9 @@ export function appendText(library: Library, rows: Row[], destination: string): 
 
 export function exportText(entries: Entry[]) {
   return formatText(
-    entries.map(({ words, memo, group, sessionName, excludedLinks }): TextEntry => {
+    entries.map(({ words, memo, group, sessionName, excludedLinks, polarity }): TextEntry => {
       const suffix = /(?:^|\n)출처: (https?:\/\/\S+)$/iu.exec(memo);
-      const row = { words, memo, group, title: sessionName, excludedLinks };
+      const row = { words, memo, group, title: sessionName, excludedLinks, polarity };
       if (!suffix) return row;
       const withSource = { ...row, memo: memo.slice(0, suffix.index), source: suffix[1] };
       return validateEntry(withSource) ? row : withSource;

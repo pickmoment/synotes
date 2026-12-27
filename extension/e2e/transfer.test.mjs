@@ -80,6 +80,10 @@ test('the packaged MV3 panel produces text accepted by the production web app', 
   await expect(panel.getByLabel('개념 2')).toHaveValue('간격 반복, 시간, 복습');
   await context.setOffline(false);
   await panel.getByLabel('메모 1').fill('기억 | 반복\n다음 날 복습');
+  await panel.getByLabel('개념 1').press('Alt+2');
+  await expect(
+    panel.locator('.polarity-control').first().getByRole('button', { name: '반', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   const mode = (name) => panel.getByRole('button', { name, exact: true });
   async function openReviewMap() {
     const opened = context.waitForEvent('page');
@@ -143,7 +147,7 @@ test('the packaged MV3 panel produces text accepted by the production web app', 
   const text = await panel.evaluate(() => window.copied);
   assert.equal(
     text,
-    '장기기억, 간격 반복 | 기억 | 반복\\n다음 날 복습\n간격 반복, 시간, 복습 | 간격 반복은 시간을 두고 복습한다.',
+    '-장기기억, 간격 반복 | 기억 | 반복\\n다음 날 복습\n@neutral 간격 반복, 시간, 복습 | 간격 반복은 시간을 두고 복습한다.',
   );
   assert.ok(await panel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors, []);
@@ -206,6 +210,8 @@ test('the packaged MV3 panel produces text accepted by the production web app', 
   if (process.env.SYNOTES_SCREENSHOTS) await app.screenshot({ path: 'test-results/app.png' });
   await button('2개 기록 등록').click();
   await expect(button('장기기억 개념 보기')).toBeVisible();
+  await expect(app.locator('line[data-relation=negative]')).toHaveCount(1);
+  await expect(app.locator('line[data-relation=together]')).toHaveCount(3);
   await button('텍스트 내보내기').click();
   await expect(app.getByLabel('내보낼 텍스트')).toHaveValue(text);
 });

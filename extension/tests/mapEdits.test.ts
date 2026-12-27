@@ -34,7 +34,7 @@ test('node deletion protects filtered and unchecked rows and preserves original 
   assert.equal(first.concepts, '나, 다');
   assert.equal(second.excluded, true);
   assert.equal(untouched, a.rows[2]);
-  assert.equal(preview(patch.after.flatMap((item) => item.rows)).text, '나, 다 | 원문');
+  assert.equal(preview(patch.after.flatMap((item) => item.rows)).text, '@neutral 나, 다 | 원문');
   assert.equal(restoreMap(structuredClone(second)).concepts, '가, 다');
   assert.equal(restoreMap(second).selected, true);
   assert.equal(a.rows[0].concepts, '가, 나, 다');

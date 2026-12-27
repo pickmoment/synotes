@@ -11,7 +11,7 @@ export type Command =
   | { kind: 'delete'; words: string[]; whole: boolean }
   | { kind: 'unlink'; words: string[] }
   | { kind: 'link'; words: string[]; destination: string }
-  | { kind: 'edit'; id: string; concepts: string; memo: string };
+  | { kind: 'edit'; id: string; concepts: string; memo: string; polarity?: Row['polarity'] };
 
 export type Patch = {
   before: Analysis[];
@@ -27,6 +27,8 @@ function remember(row: Row, next: Row): Row {
   return {
     ...next,
     beforeMap: row.beforeMap ?? {
+      polarity: row.polarity,
+      beforeSelectionPolarity: row.beforeSelectionPolarity,
       concepts,
       memo,
       selected,
@@ -53,14 +55,21 @@ function editRow(row: Row, action: Command) {
   const entry = toEntry(row);
   const { words } = entry;
   if (action.kind === 'edit') {
-    const next = { ...row, concepts: action.concepts, memo: action.memo };
+    const next = {
+      ...row,
+      concepts: action.concepts,
+      memo: action.memo,
+      polarity: action.polarity ?? row.polarity,
+    };
     const changed = toEntry(next);
     const error = validateEntry(changed);
     if (error) throw Error(error);
     if (changed.words.length < 2) throw Error('서로 다른 개념을 2개 이상 입력해 주세요.');
     next.concepts = formatConcepts(changed.words);
     next.excludedLinks = changed.excludedLinks;
-    return next.concepts === row.concepts && next.memo === row.memo ? row : remember(row, next);
+    return next.concepts === row.concepts && next.memo === row.memo && next.polarity === row.polarity
+      ? row
+      : remember(row, next);
   }
   if (action.kind === 'unlink') {
     const [a, b] = action.words;
@@ -78,6 +87,7 @@ function editRow(row: Row, action: Command) {
   return remember(row, {
     ...row,
     concepts: formatConcepts(remaining),
+    polarity: rename(words[0]) ? entry.polarity : undefined,
     excludedLinks: remapLinks(entry, rename),
     selected: !excluded && row.selected,
     excluded,

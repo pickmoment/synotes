@@ -26,7 +26,7 @@ const library: Library = {
 test('resolve aliases before duplicate detection, distinguish memos and account for excluded links', () => {
   const index = libraryIndex(library);
   const { rows, errors } = previewText(
-    '습관, 책 읽기, 책상 | 기록\n독서, 습관, 책상 | 새 기록\n책상, 독서, 습관 | 새 기록\n운동, 독서, 책 읽기',
+    '@neutral 습관, 책 읽기, 책상 | 기록\n독서, 습관, 책상 | 새 기록\n독서, 책상, 습관 | 새 기록\n운동, 독서, 책 읽기',
     index,
   );
   assert.deepEqual(errors, []);
@@ -103,4 +103,21 @@ test('escaped commas remain part of a single concept in edits and pinned words',
   assert.deepEqual(combineWords(added.words, 'E'), ['A, B', 'C|D', 'E']);
   assert.deepEqual(editEntry([added], added.id, text, '메모')[0].words, added.words);
   assert.equal(exportText([added]), text);
+});
+
+test('signed records keep the keyword, opposing signs and neutral history through import and backup', () => {
+  const index = libraryIndex(library);
+  const text =
+    '독서, 습관, 책상\n-독서, 습관, 책상\n습관, 독서, 책상\n@neutral 독서, 습관, 책상\n\\-독서, 책상';
+  const { rows, errors } = previewText(text + '\n-책 읽기, 책상, 습관', index);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(
+    rows.map((r) => !!r.duplicate),
+    [false, false, false, false, false, true],
+  );
+  const next = validateLibrary(appendText(library, rows.slice(0, 5), 'base'));
+  assert.equal(exportText(next.entries.slice(0, 5)), text);
+  assert.deepEqual(next.entries[1].words, ['독서', '습관', '책상']);
+  assert.equal(next.entries[4].words[0], '-독서');
+  assert.throws(() => validateLibrary({ ...next, entries: [{ ...next.entries[0], polarity: 'bad' }] }));
 });

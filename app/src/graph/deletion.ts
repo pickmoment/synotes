@@ -14,7 +14,11 @@ export function planDeletion(library: Library, words: string[], mode: DeletionMo
     }
     const remaining = mode === 'nodes' ? entry.words.filter((w) => !selected.has(w)) : [];
     changes.push({ entry, remaining });
-    if (remaining.length) entries.push({ ...entry, words: remaining });
+    if (remaining.length) {
+      const next = { ...entry, words: remaining };
+      if (selected.has(entry.words[0])) delete next.polarity;
+      entries.push(next);
+    }
   }
   const surviving = new Set(entries.flatMap((e) => e.words));
   const extraWords = [...new Set(changes.flatMap((c) => c.entry.words))].filter(

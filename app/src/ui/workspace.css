@@ -294,7 +294,14 @@ time {
   border-color: #ab9deb;
   box-shadow: 0 5px 28px #654dd218;
 }
+.composer-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
 .input-line {
+  min-width: 0;
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -304,7 +311,7 @@ time {
 }
 .input-line input {
   flex: 1;
-  min-width: 120px;
+  min-width: min(120px, 100%);
   padding: 3px 5px;
   height: 34px;
   font-size: 15px;
@@ -338,6 +345,15 @@ textarea::placeholder {
 }
 button.chip:hover {
   background: #e7e2ff;
+}
+.chip[data-keyword]::before {
+  content: '';
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  background: radial-gradient(circle, currentColor 40%, transparent 45%);
 }
 .book-picker,
 .memo {

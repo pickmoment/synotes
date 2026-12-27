@@ -33,7 +33,8 @@ const TextDialog = lazy(() => import('./transfer/TextDialog.tsx'));
 const Organize = lazy(() => import('./organize/Organize.tsx'));
 const Concepts = lazy(() => import('./concepts/Concepts.tsx'));
 const Insights = lazy(() => import('./insights/Insights.tsx'));
-type Panel = 'search' | 'backup' | 'new' | 'install' | 'import' | 'export' | { edit: Entry };
+type Panel =
+  'search' | 'backup' | 'new' | 'install' | 'import' | 'export' | { edit: Entry } | { paste: string };
 
 export function App({
   initial,
@@ -304,7 +305,7 @@ export function App({
                 library={library}
                 bookId={target}
                 choose={choose}
-                batch={() => open('import')}
+                batch={(text) => open(text ? { paste: text } : 'import')}
                 save={async (entry) => {
                   await update({ ...library, entries: [entry, ...library.entries] });
                   if (selection.length && !selection.includes(target))
@@ -410,10 +411,11 @@ export function App({
         </Suspense>
       )}
       {panel === 'install' && <InstallHelp close={close} />}
-      {(panel === 'import' || panel === 'export') && (
+      {(panel === 'import' || panel === 'export' || (typeof panel === 'object' && 'paste' in panel)) && (
         <Suspense fallback={null}>
           <TextDialog
-            initial={panel}
+            initial={typeof panel === 'object' ? 'import' : panel}
+            pasted={typeof panel === 'object' ? panel.paste : undefined}
             library={library}
             close={close}
             save={async (next, destination) => {

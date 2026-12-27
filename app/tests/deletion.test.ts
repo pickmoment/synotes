@@ -37,6 +37,23 @@ const library: Library = {
     { name: '독서 공간', words: ['도서관'] },
   ],
 };
+test('removing the keyword leaves the surviving pair unsigned without changing unrelated signs', () => {
+  const data: Library = {
+    ...emptyLibrary(),
+    version: 2,
+    entries: [
+      { ...base, id: '1', words: ['커피', '불안', '두통'], polarity: 'negative' },
+      { ...base, id: '2', words: ['휴식', '커피', '산책'], polarity: 'positive' },
+    ],
+  };
+  const next = planDeletion(data, ['커피'], 'nodes').next;
+  const [first, second] = decodeBackup(encodeBackup(next)).entries;
+  assert.deepEqual(first.words, ['불안', '두통']);
+  assert.equal(first.polarity, undefined);
+  assert.equal(second.polarity, 'positive');
+  assert.equal(data.entries[0].polarity, 'negative');
+});
+
 test('node deletion keeps remaining words, memo, unrelated exclusions and metadata and drops empty records', () => {
   const original = structuredClone(library);
   const plan = planDeletion(library, ['책', '독서'], 'nodes');

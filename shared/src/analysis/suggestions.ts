@@ -14,5 +14,7 @@ export function reviseConcepts(entry: TextEntry, proposal?: Suggestion) {
   const replacements = new Map(edits.map((e) => [e.word, e.into]));
   const rename = (word: string) => (replacements.has(word) ? replacements.get(word) : word);
   const words = [...new Set(entry.words.flatMap((word) => rename(word) ?? []))];
-  return { ...entry, words, excludedLinks: remapLinks(entry, rename) };
+  const result = { ...entry, words, excludedLinks: remapLinks(entry, rename) };
+  if (!rename(entry.words[0])) delete result.polarity;
+  return result;
 }

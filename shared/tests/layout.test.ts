@@ -32,7 +32,13 @@ test('large maps fit without losing links or overlapping circles', () => {
   assert.ok(dense && fit > 0 && fit < 1);
   assert.equal(nodes.length, graph.nodes.length);
   assert.deepEqual(
-    lines.map(({ from, to, weight }) => ({ source: from.word, target: to.word, weight })),
+    lines.map(({ from, to, weight, positive, negative }) => ({
+      source: from.word,
+      target: to.word,
+      weight,
+      positive,
+      negative,
+    })),
     graph.links,
   );
   for (const [i, a] of nodes.entries()) {

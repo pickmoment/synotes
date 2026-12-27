@@ -2,6 +2,7 @@ import {
   formatText,
   formatConcepts,
   parseConcepts,
+  type Polarity,
   validateEntry,
   memoWithSource,
   type TextEntry,
@@ -9,6 +10,7 @@ import {
 import type { Source } from './source.ts';
 
 export type Row = {
+  polarity?: Polarity;
   id: string;
   selected: boolean;
   extractedConcepts?: string;
@@ -16,9 +18,17 @@ export type Row = {
   excludedLinks?: [string, string][];
   beforeMap?: Pick<
     Row,
-    'concepts' | 'memo' | 'selected' | 'excludedLinks' | 'beforeSelection' | 'beforeSelectionLinks'
+    | 'concepts'
+    | 'memo'
+    | 'polarity'
+    | 'selected'
+    | 'excludedLinks'
+    | 'beforeSelection'
+    | 'beforeSelectionLinks'
+    | 'beforeSelectionPolarity'
   >;
   beforeSelection?: string;
+  beforeSelectionPolarity?: Polarity;
   beforeSelectionLinks?: [string, string][];
   excluded?: boolean;
   concepts: string;
@@ -39,6 +49,7 @@ export function makeRow(item?: Source, entry?: TextEntry & { excerpt?: string; s
   return {
     id: crypto.randomUUID(),
     selected: true,
+    polarity: entry ? entry.polarity : 'positive',
     concepts: formatConcepts(entry?.words ?? []),
     ...(entry?.excludedLinks?.length && { excludedLinks: entry.excludedLinks }),
     extractedConcepts: entry?.sentence ? formatConcepts(entry.words) : undefined,
@@ -57,6 +68,7 @@ export function toEntry(row: Row): TextEntry {
   const pairs = row.excludedLinks?.filter(([a, b]) => words.includes(a) && words.includes(b));
   return {
     words,
+    ...(row.polarity && { polarity: row.polarity }),
     ...(pairs?.length && { excludedLinks: pairs }),
     memo: row.memo.trim(),
     title: row.title?.trim() || undefined,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
+import { PolarityControl, polarityShortcut } from '@synotes/shared/map/PolarityControl.tsx';
 import { Trash2, GitMerge, Pencil, Link2, Link2Off, X, Undo2, Ban, Combine } from 'lucide-react';
 import { idle, type NodeSelection } from '@synotes/shared/map/selection.ts';
 import { heading, type Analysis } from './history.ts';
@@ -214,9 +215,11 @@ function EditorDialog({
                 <p>{row.excerpt}</p>
               </details>
             )}
+            <PolarityControl value={action.polarity} select={(polarity) => set({ ...action, polarity })} />
             <label>
               개념
               <input
+                onKeyDown={(e) => polarityShortcut(e, (polarity) => set({ ...action, polarity }))}
                 autoFocus
                 value={action.concepts}
                 onChange={(e) => set({ ...action, concepts: e.target.value })}
@@ -227,6 +230,7 @@ function EditorDialog({
               <textarea
                 rows={4}
                 value={action.memo}
+                onKeyDown={(e) => polarityShortcut(e, (polarity) => set({ ...action, polarity }))}
                 onChange={(e) => set({ ...action, memo: e.target.value })}
               />
             </label>
@@ -471,7 +475,15 @@ export function useMapEditor(
     edit: (row: Row) => (
       <button
         className="edit-record"
-        onClick={() => start({ kind: 'edit', id: row.id, concepts: row.concepts, memo: row.memo })}
+        onClick={() =>
+          start({
+            kind: 'edit',
+            id: row.id,
+            concepts: row.concepts,
+            memo: row.memo,
+            polarity: row.polarity,
+          })
+        }
       >
         <Pencil />
         기록 수정

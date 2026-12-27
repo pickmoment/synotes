@@ -20,7 +20,9 @@ export function edgeContext(
   const selected = matches.find((e) => e.id === entryId);
   const shown = selected ? [selected] : matches;
   // Aggregate actual pairs, never infer a link between words from separate records.
-  const pairs = new Set(graphOf(shown).links.map((l) => edgeKey(l.source, l.target)));
+  const subgraph = graphOf(shown);
+  const pairs = new Map(subgraph.links.map((l) => [edgeKey(l.source, l.target), l]));
+  const keywords = new Set(subgraph.nodes.filter((n) => n.keywordCount).map((n) => n.word));
   const related = new Set<string>();
   const members = new Set([a, b]);
   for (const { source, target } of graph.links) {
@@ -31,6 +33,6 @@ export function edgeContext(
       members.add(target);
     }
   }
-  return { key, entries: matches, shown, related, members };
+  return { key, entries: matches, shown, related, members, pairs, keywords };
 }
 export type EdgeContext = ReturnType<typeof edgeContext>;
