@@ -77,10 +77,10 @@ test('production variants emit only enabled provider modules and static assets',
   });
 });
 
-test('manifest and install icons resolve relative to the deployment path', async () => {
+test('Synotes has a stable app ID and deployment-relative launch and icon paths', async () => {
   const publicDir = resolve(import.meta.dirname, '../public');
   const manifest = JSON.parse(await readFile(join(publicDir, 'manifest.webmanifest'), 'utf8'));
-  assert.equal(manifest.id, './');
+  assert.equal(manifest.id, '/synotes/');
   assert.equal(manifest.start_url, './');
   assert.equal(manifest.scope, './');
   assert.equal(manifest.display, 'standalone');

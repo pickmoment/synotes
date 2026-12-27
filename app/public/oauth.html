@@ -8,6 +8,14 @@
     <title>Synotes · Dropbox 로그인</title>
   </head>
   <body>
-    <p>Synotes에서 Dropbox 로그인을 확인하고 있습니다. 이 창이 자동으로 닫히지 않으면 원래 창으로 돌아가 주세요.</p>
+    <script>
+      const response = new URLSearchParams(location.search);
+      if (response.get('state')?.startsWith('synotes.redirect.')) {
+        const back = new URL('./', location.href);
+        back.hash = 'dropbox?' + response.toString();
+        location.replace(back.href);
+      }
+    </script>
+    <p>자동으로 돌아가지 않으면 <a href="./">Synotes로 돌아가</a> 다시 시도해 주세요.</p>
   </body>
 </html>

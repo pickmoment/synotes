@@ -187,3 +187,67 @@ test('Drive restore uses the saved app ID and the same local merge preview with 
   await expect(btn(page, '독서 개념 보기')).toBeVisible();
   await expect(btn(page, '현재 개념 보기')).toBeVisible();
 });
+
+test('Dropbox completes backup and opens the restore preview with popups blocked', async ({ page }) => {
+  test.skip(['local-only', 'drive'].includes(process.env.SYNOTES_BUILD_MODE ?? ''), 'Dropbox excluded');
+  const key = 'exampleappkey01';
+  const uploads: string[] = [];
+  let authorizations = 0;
+  await page.addInitScript(() => {
+    window.open = () => null;
+  });
+  await page.route('https://www.dropbox.com/oauth2/authorize?**', (route) => {
+    authorizations++;
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get('client_id')).toBe(key);
+    expect(params.get('code_challenge_method')).toBe('S256');
+    const callback = new URL(params.get('redirect_uri')!);
+    expect(callback.pathname).toBe('/synotes/oauth.html');
+    callback.searchParams.set('state', params.get('state')!);
+    callback.searchParams.set('code', 'test-only');
+    return route.fulfill({ status: 302, headers: { location: callback.href } });
+  });
+  const headers = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization, content-type, dropbox-api-arg',
+    'access-control-allow-methods': 'POST',
+  };
+  await page.route('https://api.dropboxapi.com/oauth2/token', (route) => {
+    const params = new URLSearchParams(route.request().postData()!);
+    expect(params.get('code')).toBe('test-only');
+    expect(params.get('code_verifier')).toBeTruthy();
+    return route.fulfill({ headers, json: { access_token: 'test-only' } });
+  });
+  await page.route('https://content.dropboxapi.com/2/files/*', (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (request.url().endsWith('/download')) return route.fulfill({ headers, json: data });
+    uploads.push(request.postData()!);
+    return route.fulfill({ headers, json: {} });
+  });
+
+  await page.goto('./');
+  const appUrl = page.url();
+  await save(page, '현재');
+  await btn(page, '백업 및 복원').click();
+  await btn(page, '클라우드 연결 설정').click();
+  await page.getByLabel('Dropbox 앱 키').fill(key);
+  await btn(page, '설정 저장').click();
+  const dropbox = page.locator('.provider').filter({ hasText: 'Dropbox' });
+  await dropbox.getByRole('button', { name: '백업', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Dropbox에 백업했습니다.');
+  await expect(page).toHaveURL(appUrl);
+  expect(uploads).toHaveLength(1);
+  expect(JSON.parse(uploads[0]).entries[0].words).toEqual(['현재']);
+
+  await page.reload();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await btn(page, '백업 및 복원').click();
+  await dropbox.getByRole('button', { name: '복원', exact: true }).click();
+  await expect(page.getByRole('radio', { name: '병합', exact: true })).toBeChecked();
+  await expect(page).toHaveURL(appUrl);
+  await btn(page, '복원 확정').click();
+  await expect(btn(page, '독서 개념 보기')).toBeVisible();
+  expect(uploads).toHaveLength(1);
+  expect(authorizations).toBe(2);
+});

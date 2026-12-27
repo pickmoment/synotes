@@ -35,7 +35,13 @@ const Concepts = lazy(() => import('./concepts/Concepts.tsx'));
 const Insights = lazy(() => import('./insights/Insights.tsx'));
 type Panel = 'search' | 'backup' | 'new' | 'install' | 'import' | 'export' | { edit: Entry };
 
-export function App({ initial }: { initial: Library }) {
+export function App({
+  initial,
+  initialDropboxCallback,
+}: {
+  initial: Library;
+  initialDropboxCallback?: URLSearchParams;
+}) {
   const { library, save, undo } = useLibrary(initial);
   const [page, navigate] = useState<Page>('map');
   const { shell, expanded, details, setDetails, toggle, exit } = useMapFullscreen(page === 'map');
@@ -43,7 +49,8 @@ export function App({ initial }: { initial: Library }) {
   const [nodes, selectNodes] = useState<NodeSelection>(idle);
   const inspecting = nodes.many || nodes.words.length > 0;
   const [target, choose] = useState('');
-  const [panel, open] = useState<Panel>();
+  const [panel, open] = useState<Panel | undefined>(initialDropboxCallback ? 'backup' : undefined);
+  const [dropboxCallback, setDropboxCallback] = useState(initialDropboxCallback);
   const [sidebar, showSidebar] = useState(false);
   const [demo, showDemo] = useState(!initial.entries.length);
   const [focusWord, focus] = useState<string>();
@@ -65,7 +72,10 @@ export function App({ initial }: { initial: Library }) {
     () => (map ? edgeContext(map.graph, map.entries, nodes.words, nodes.entryId) : null),
     [map, nodes],
   );
-  const close = () => open(undefined);
+  function close() {
+    if (panel === 'backup') setDropboxCallback(undefined);
+    open(undefined);
+  }
   function inspect(choice: NodeSelection) {
     selectNodes(choice);
     if (expanded) setDetails(choice.many || choice.words.length > 0);
@@ -389,6 +399,7 @@ export function App({ initial }: { initial: Library }) {
         <Suspense fallback={null}>
           <Backup
             lib={library}
+            dropboxCallback={dropboxCallback}
             close={close}
             restore={async (lib) => {
               await update(lib, 'restore');

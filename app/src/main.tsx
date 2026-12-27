@@ -5,10 +5,17 @@ import { App } from './App.tsx';
 import './ui/base.css';
 import './ui/workspace.css';
 
+const dropboxHash = '#dropbox?';
+const dropboxCallback =
+  __DROPBOX__ && location.hash.startsWith(dropboxHash)
+    ? new URLSearchParams(location.hash.slice(dropboxHash.length))
+    : undefined;
+if (dropboxCallback) history.replaceState(history.state, '', location.pathname + location.search);
+
 registerPwa();
 const root = createRoot(document.getElementById('root')!);
 loadLibrary()
-  .then((library) => root.render(<App initial={library} />))
+  .then((library) => root.render(<App initial={library} initialDropboxCallback={dropboxCallback} />))
   .catch(() => {
     root.render(
       <main className="empty">

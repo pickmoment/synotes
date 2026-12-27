@@ -1,12 +1,13 @@
 import { cloudIds } from './settings.ts';
+import type { DropboxOperation } from './dropbox.ts';
 
 export type Provider = {
-  id: 'drive' | 'dropbox';
   name: string;
   configured: boolean;
-  backup: (json: string) => Promise<void>;
-  restore: () => Promise<string>;
-};
+} & (
+  | { id: 'drive'; backup: (json: string) => Promise<void>; restore: () => Promise<string> }
+  | { id: 'dropbox'; start: (operation: DropboxOperation) => Promise<void> }
+);
 
 export const providers: Provider[] = [];
 
@@ -39,34 +40,25 @@ if (__DRIVE__) {
 }
 
 if (__DROPBOX__) {
-  async function connect(appKey: string) {
-    checkSettings(appKey);
-    // Open before the module load and PKCE digest consume the user gesture.
-    const popup = window.open('about:blank', '_blank', 'popup,width=560,height=700');
-    if (!popup) throw new Error('Dropbox 로그인 팝업을 허용하고 다시 눌러 주세요.');
-    try {
-      popup.opener = null;
-      return { popup, dropbox: await import('./dropbox.ts') };
-    } catch {
-      popup.close();
-      throw new Error('Dropbox 연결 모듈을 불러올 수 없습니다. 새로고침 후 다시 시도해 주세요.');
-    }
-  }
   providers.push({
     id: 'dropbox',
     name: 'Dropbox',
     get configured() {
       return Boolean(cloudIds().dropbox);
     },
-    async backup(json) {
+    async start(operation) {
       const appKey = cloudIds().dropbox;
-      const { popup, dropbox } = await connect(appKey);
-      return dropbox.backup(appKey, popup, json);
-    },
-    async restore() {
-      const appKey = cloudIds().dropbox;
-      const { popup, dropbox } = await connect(appKey);
-      return dropbox.restore(appKey, popup);
+      checkSettings(appKey);
+      const dropbox = await import('./dropbox.ts');
+      return dropbox.start(appKey, operation);
     },
   });
+}
+
+export async function completeDropbox(callback: URLSearchParams, backup: () => string) {
+  if (__DROPBOX__) {
+    const dropbox = await import('./dropbox.ts');
+    return dropbox.complete(cloudIds().dropbox, callback, backup);
+  }
+  throw new Error('이 빌드에서는 Dropbox를 사용할 수 없습니다.');
 }

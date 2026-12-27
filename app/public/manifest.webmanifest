@@ -1,7 +1,7 @@
 {
   "name": "Synotes",
   "short_name": "Synotes",
-  "id": "./",
+  "id": "/synotes/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

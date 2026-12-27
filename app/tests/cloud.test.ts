@@ -109,39 +109,59 @@ test('Drive reports a missing backup, rejected login and expired token in Korean
   assert.equal(calls.length, 2);
 });
 
-function popup(stateOverride?: string) {
-  Object.assign(globalThis, { window: { location: { href: origin + '/app/#home' } } });
-  const auth = new URLSearchParams();
-  const dialog = {
-    closed: false,
-    close() {
-      this.closed = true;
-    },
+function dropboxFlow() {
+  const stored = new Map<string, string>();
+  let auth = new URLSearchParams();
+  const window = {
     location: {
-      href: 'about:blank',
-      replace(url: string) {
+      href: origin + '/app/#home',
+      assign(url: string) {
         const target = new URL(url);
         assert.equal(target.origin + target.pathname, 'https://www.dropbox.com/oauth2/authorize');
-        target.searchParams.forEach((value, key) => auth.set(key, value));
-        const state = stateOverride ?? auth.get('state');
-        this.href = redirect + '?code=abc&state=' + state;
+        auth = target.searchParams;
       },
     },
   };
-  return { auth, dialog: dialog as unknown as Window };
+  Object.assign(globalThis, {
+    window,
+    sessionStorage: {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+      removeItem: (key: string) => stored.delete(key),
+    },
+  });
+  return {
+    get auth() {
+      return auth;
+    },
+    stored,
+    callback() {
+      window.location.href = origin + '/app/';
+      return new URLSearchParams({ code: 'abc', state: auth.get('state')! });
+    },
+  };
 }
 
 test('Dropbox exchanges a matching PKCE code and overwrites only the app backup', async () => {
-  const { auth, dialog } = popup();
+  const flow = dropboxFlow();
   const calls = network(Response.json({ access_token: 'ephemeral' }), Response.json({}));
-  await dropbox.backup('app-key', dialog, backup);
-  assert.ok(dialog.closed);
+  await dropbox.start('app-key', { kind: 'backup', json: backup });
+  const { auth } = flow;
   assert.equal(auth.get('client_id'), 'app-key');
   assert.equal(auth.get('redirect_uri'), redirect);
   assert.equal(auth.get('response_type'), 'code');
   assert.equal(auth.get('token_access_type'), 'online');
   assert.equal(auth.get('code_challenge_method'), 'S256');
-  assert.ok(auth.get('state'));
+  assert.ok(auth.get('state')?.startsWith('synotes.redirect.'));
+  assert.doesNotMatch([...flow.stored.values()].join(), /한글 메모/);
+  const callback = flow.callback();
+  assert.deepEqual(await dropbox.complete('app-key', callback, () => backup), { kind: 'backup' });
+  assert.equal(flow.stored.size, 0);
+  await assert.rejects(
+    dropbox.complete('app-key', callback, () => backup),
+    /인증/,
+  );
+  assert.equal(calls.length, 2);
   assert.equal(calls[0].url, 'https://api.dropboxapi.com/oauth2/token');
   const params = new URLSearchParams(await calls[0].text());
   assert.equal(params.get('code'), 'abc');
@@ -160,20 +180,54 @@ test('Dropbox exchanges a matching PKCE code and overwrites only the app backup'
   assert.equal(await calls[1].text(), backup);
 });
 
-test('Dropbox closes a mismatched callback without exchanging its code', async () => {
-  const { dialog } = popup('wrong-state');
+test('Dropbox ignores a mismatched callback and consumes a matching cancellation', async () => {
+  const flow = dropboxFlow();
   const calls = network();
-  await assert.rejects(dropbox.restore('app-key', dialog), /인증/);
-  assert.ok(dialog.closed);
+  await dropbox.start('app-key', { kind: 'restore' });
+  const callback = flow.callback();
+  const mismatch = new URLSearchParams({ code: 'abc', state: 'wrong-state' });
+  await assert.rejects(
+    dropbox.complete('app-key', mismatch, () => backup),
+    /인증/,
+  );
+  assert.equal(flow.stored.size, 1);
+  callback.delete('code');
+  callback.set('error', 'access_denied');
+  await assert.rejects(
+    dropbox.complete('app-key', callback, () => backup),
+    /취소/,
+  );
+  assert.equal(flow.stored.size, 0);
+  assert.equal(calls.length, 0);
+});
+
+test('Dropbox does not upload when the library changed during login', async () => {
+  const flow = dropboxFlow();
+  const calls = network();
+  await dropbox.start('app-key', { kind: 'backup', json: backup });
+  await assert.rejects(
+    dropbox.complete('app-key', flow.callback(), () => '{}'),
+    /기록이 바뀌었습니다/,
+  );
+  assert.equal(flow.stored.size, 0);
   assert.equal(calls.length, 0);
 });
 
 test('Dropbox downloads the same path and distinguishes absent files', async () => {
+  const flow = dropboxFlow();
   const token = () => Response.json({ access_token: 'tmp' });
   const missing = Response.json({ error_summary: 'path/not_found/..' }, { status: 409 });
   const calls = network(token(), new Response(backup), token(), missing);
-  assert.equal(await dropbox.restore('key', popup().dialog), backup);
+  await dropbox.start('key', { kind: 'restore' });
+  assert.deepEqual(await dropbox.complete('key', flow.callback(), () => assert.fail('Unexpected backup')), {
+    kind: 'restore',
+    json: backup,
+  });
   assert.equal(calls[1].url, 'https://content.dropboxapi.com/2/files/download');
   assert.equal(JSON.parse(calls[1].headers.get('Dropbox-API-Arg')!).path, '/' + file);
-  await assert.rejects(dropbox.restore('key', popup().dialog), /백업.*없/);
+  await dropbox.start('key', { kind: 'restore' });
+  await assert.rejects(
+    dropbox.complete('key', flow.callback(), () => backup),
+    /백업.*없/,
+  );
 });

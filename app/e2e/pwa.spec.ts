@@ -11,7 +11,10 @@ test('the installed service worker precaches the production shell and lazy chunk
   const manifestUrl = await manifest.evaluate((link: HTMLLinkElement) => link.href);
   const manifestResponse = await page.request.get(manifestUrl);
   expect(manifestResponse.ok()).toBe(true);
-  expect(await manifestResponse.json()).toMatchObject({ display: 'standalone', start_url: './' });
+  const metadata = await manifestResponse.json();
+  expect(metadata).toMatchObject({ display: 'standalone', start_url: './' });
+  const startUrl = new URL(metadata.start_url, manifestUrl);
+  expect(new URL(metadata.id, startUrl.origin).href).toBe(startUrl.href);
 
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

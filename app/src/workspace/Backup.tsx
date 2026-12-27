@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Upload, Settings2, History } from 'lucide-react';
-import { providers, type Provider } from '../cloud/index.ts';
+import { completeDropbox, providers, type Provider } from '../cloud/index.ts';
 import {
   loadRecovery,
   type RecoveryPoint,
@@ -23,8 +23,13 @@ function download(lib: Library, prefix = 'synotes-') {
   setTimeout(() => URL.revokeObjectURL(anchor.href), 30000);
 }
 
-type Props = { lib: Library; restore: (lib: Library) => Promise<void>; close: () => void };
-export default function Backup({ lib, restore, close }: Props) {
+type Props = {
+  lib: Library;
+  restore: (lib: Library) => Promise<void>;
+  close: () => void;
+  dropboxCallback?: URLSearchParams;
+};
+export default function Backup({ lib, restore, close, dropboxCallback }: Props) {
   const file = useRef<HTMLInputElement>(null);
   const [incoming, preview] = useState<Library>();
   const [error, fail] = useState('');
@@ -44,7 +49,8 @@ export default function Backup({ lib, restore, close }: Props) {
       active = false;
     };
   }, []);
-  const [busy, working] = useState(false);
+  const [busy, working] = useState(Boolean(dropboxCallback));
+  const resumed = useRef(false);
   function resetMessages() {
     fail('');
     notify('');
@@ -64,10 +70,26 @@ export default function Backup({ lib, restore, close }: Props) {
       working(false);
     }
   }
+  useEffect(() => {
+    if (!__DROPBOX__ || !dropboxCallback || resumed.current) return;
+    resumed.current = true;
+    void run(async () => {
+      const result = await completeDropbox(dropboxCallback, () => encodeBackup(lib));
+      if (result.kind === 'backup') notify('Dropbox에 백업했습니다.');
+      else preview(decodeBackup(result.json));
+    });
+  }, [dropboxCallback, lib]);
   const backup = (provider: Provider) =>
     run(async () => {
-      await provider.backup(encodeBackup(lib));
+      const json = encodeBackup(lib);
+      if (provider.id === 'dropbox') return provider.start({ kind: 'backup', json });
+      await provider.backup(json);
       notify(provider.name + '에 백업했습니다.');
+    });
+  const restoreBackup = (provider: Provider) =>
+    run(async () => {
+      if (provider.id === 'dropbox') return provider.start({ kind: 'restore' });
+      preview(decodeBackup(await provider.restore()));
     });
   return (
     <Dialog
@@ -154,11 +176,7 @@ export default function Backup({ lib, restore, close }: Props) {
                       <button className="quiet" disabled={busy} onClick={() => backup(p)}>
                         백업
                       </button>
-                      <button
-                        className="quiet"
-                        disabled={busy}
-                        onClick={() => run(async () => preview(decodeBackup(await p.restore())))}
-                      >
+                      <button className="quiet" disabled={busy} onClick={() => restoreBackup(p)}>
                         복원
                       </button>
                     </div>
