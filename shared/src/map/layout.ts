@@ -45,7 +45,7 @@ type Placed = Graph['nodes'][number] & {
 };
 
 function byImportance(a: Placed, b: Placed) {
-  return b.count - a.count || b.degree - a.degree;
+  return Number(!!b.keywordCount) - Number(!!a.keywordCount) || b.count - a.count || b.degree - a.degree;
 }
 
 // Use a wider footprint for long names and reserve the space BELOW the circle
@@ -56,11 +56,11 @@ function separate(nodes: Placed[], width: number, height: number) {
     node,
     x: node.x,
     y: node.y + 12,
-    w: Math.max(23, node.radius + 9, node.labelWidth / 2 + 5),
-    h: node.radius + 19,
+    w: Math.max(24, node.radius + 10, node.labelWidth / 2 + 7),
+    h: node.radius + 21,
   }));
   const area = boxes.reduce((sum, b) => sum + 4 * b.w * b.h, 0);
-  const scale = Math.max(1, Math.sqrt((area * 1.55) / (width * height)));
+  const scale = Math.max(1, Math.sqrt((area * 1.32) / (width * height)));
   // On a phone or a very large graph, reserve screen-sized labels around the
   // most frequent concepts even when the rest of the overview must shrink.
   if (scale > 1) {
@@ -70,7 +70,7 @@ function separate(nodes: Placed[], width: number, height: number) {
       const node = box.node;
       node.radius *= Math.min(2, Math.sqrt(scale));
       box.w = Math.max(box.w, node.radius + 10, (node.labelWidth / 2 + 6) * scale);
-      box.h = node.radius + 4 + 16 * scale;
+      box.h = node.radius + 6 + 16 * scale;
     }
   }
   const right = (width * scale) / 2,
@@ -129,14 +129,27 @@ function separate(nodes: Placed[], width: number, height: number) {
   return Math.min(1, width / (2 * xExtent), height / (2 * yExtent));
 }
 
-// Keep text legible at overview scale. Reserve every circle first, then give
-// frequently occurring concepts first choice of the remaining screen space.
-// This does not move any node or change the underlying graph.
-export function labelVisibility(nodes: Placed[], zoom: number, important: Set<string>) {
+type Label = { scale: number; x: number; y: number };
+type Box = { left: number; right: number; top: number; bottom: number; label?: string };
+
+// Place labels in screen coordinates. Return offsets in map coordinates so
+// panning needs neither a layout pass nor DOM measurements.
+export function labelVisibility(
+  nodes: Placed[],
+  zoom: number,
+  important: Set<string>,
+  options: { all?: boolean; width?: number; height?: number; badges?: boolean } = {},
+) {
   const scale = Math.max(0.95, Math.min(zoom, 1.45)) / zoom;
-  type Box = { left: number; right: number; top: number; bottom: number };
+  const halfWidth = (options.width ?? Infinity) / 2;
+  const halfHeight = (options.height ?? Infinity) / 2;
   const cells = new Map<string, Box[]>();
   function reserve(box: Box, required = false) {
+    if (
+      !required &&
+      (box.left < -halfWidth || box.right > halfWidth || box.top < -halfHeight || box.bottom > halfHeight)
+    )
+      return false;
     const keys: string[] = [];
     for (let x = Math.floor(box.left / 64); x <= Math.floor(box.right / 64); x++) {
       for (let y = Math.floor(box.top / 64); y <= Math.floor(box.bottom / 64); y++) {
@@ -146,7 +159,12 @@ export function labelVisibility(nodes: Placed[], zoom: number, important: Set<st
           cells
             .get(key)
             ?.some(
-              (b) => b.left < box.right && b.right > box.left && b.top < box.bottom && b.bottom > box.top,
+              (b) =>
+                (!box.label || b.label !== box.label) &&
+                b.left < box.right &&
+                b.right > box.left &&
+                b.top < box.bottom &&
+                b.bottom > box.top,
             )
         )
           return false;
@@ -166,22 +184,53 @@ export function labelVisibility(nodes: Placed[], zoom: number, important: Set<st
     reserve({ left: x - r, right: x + r, top: y - r, bottom: y + r }, true);
   }
   const hidden = new Set<string>();
+  const placements = new Map<string, Label>();
   const ranked = [...nodes].sort(
     (a, b) => Number(important.has(b.word)) - Number(important.has(a.word)) || byImportance(a, b),
   );
-  for (const n of ranked) {
-    const x = n.x * zoom,
-      top = (n.y + n.radius + 6) * zoom;
-    const w = (n.labelWidth * scale * zoom) / 2 + 1;
-    if (
-      !reserve(
-        { left: x - w, right: x + w, top, bottom: top + (n.font * 1.35 + 4) * scale * zoom },
-        important.has(n.word),
-      )
-    )
-      hidden.add(n.word);
+
+  function place(n: Placed, factor: number, required = false) {
+    const gap = (n.radius + 6) * zoom;
+    const w = (n.labelWidth * factor * zoom) / 2 + 1;
+    const h = ((n.font * 1.35 + 4) * factor * zoom) / 2;
+    const candidates = [[0, gap + h]];
+    if (!required) {
+      if (!options.badges) candidates.push([0, -gap - h]);
+      candidates.push([gap + w, 0], [-gap - w, 0]);
+    }
+    for (const [dx, dy] of candidates) {
+      const x = n.x * zoom + dx,
+        y = n.y * zoom + dy;
+      if (reserve({ left: x - w, right: x + w, top: y - h, bottom: y + h, label: n.word }, required)) {
+        placements.set(n.word, { scale: factor, x: dx / zoom, y: dy / zoom });
+        return true;
+      }
+    }
+    return false;
   }
-  return { scale, hidden };
+
+  // The separation pass leaves a compact slot below every node. Protect
+  // mandatory names before allocating the remaining space to larger text.
+  for (const n of ranked) {
+    if (options.all || n.keywordCount) place(n, Math.min(1, scale), true);
+  }
+  for (const n of ranked) {
+    if (place(n, scale)) continue;
+    if (important.has(n.word)) {
+      place(n, scale, true);
+      continue;
+    }
+    const smaller = Math.max(10.5 / (n.font * zoom), 0.84 * scale);
+    if (smaller < scale && place(n, smaller)) continue;
+    const fallback = placements.get(n.word);
+    if (!fallback) hidden.add(n.word);
+    else {
+      // Use as much of the gap as possible before settling for the compact slot.
+      const intermediate = 9 / (n.font * zoom);
+      if (intermediate > fallback.scale && intermediate < smaller) place(n, intermediate);
+    }
+  }
+  return { placements, hidden };
 }
 
 export function layout(

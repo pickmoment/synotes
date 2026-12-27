@@ -114,7 +114,9 @@ test('dense maps keep the graph intact and reveal labels without collisions', as
   const word = await hidden.locator('.node-label').textContent();
   await hidden.locator('.orb').hover();
   await expect(page.getByRole('tooltip')).toContainText(word);
-  const orb = await hidden.locator('.orb').boundingBox();
+  const revealed = control(word + ' 개념 보기');
+  await expect(revealed.locator('.node-label')).toBeVisible();
+  const orb = await revealed.locator('.orb').boundingBox();
   const tip = await page.getByRole('tooltip').boundingBox();
   assert.ok(
     tip.x + tip.width <= orb.x ||
@@ -122,6 +124,21 @@ test('dense maps keep the graph intact and reveal labels without collisions', as
       tip.x >= orb.x + orb.width ||
       tip.y >= orb.y + orb.height,
   );
+  await page.mouse.move(1, 1);
+  await revealed.focus();
+  await expect(revealed.locator('.node-label')).toBeVisible();
+  const toggle = control('모든 이름 표시');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const all = await metrics(page);
+  t.diagnostic(JSON.stringify({ all }));
+  assert.deepEqual(all, { overlaps: 0, outside: 0, labels: names.length });
+  if (process.env.SYNOTES_SCREENSHOTS) await page.screenshot({ path: 'test-results/dense-all.png' });
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.node-label:visible')).toHaveCount(names.length);
+  await toggle.click();
+  await expect.poll(async () => (await metrics(page)).labels).toBe(mobile.labels);
   for (let i = 0; i < 4; i++) await control('확대').click();
   const closer = await metrics(page);
   assert.ok(closer.labels > mobile.labels);

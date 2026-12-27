@@ -495,6 +495,8 @@
   }
 }
 .dense-map .node-label {
+  transform: translate(-50%, -50%);
+  width: max-content;
   line-height: 1.35;
   padding: 0.08em 0.2em;
   background: #fafbfeef;
@@ -505,10 +507,19 @@
 .dense-map .vertex:hover,
 .dense-map .vertex:focus-visible {
   z-index: 2;
+  opacity: 1 !important;
 }
 .label-hint {
   font-size: 11px;
   color: var(--muted, #666c80);
+}
+@media (max-width: 1200px) {
+  .map-filters .label-toggle span {
+    display: none;
+  }
+}
+.map-filters .label-toggle svg {
+  display: block;
 }
 @media (max-width: 680px) {
   .label-hint {

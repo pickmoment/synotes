@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useState, useRef, useEffect } from 'react';
-import { Minus, Plus, Scan, Network, MousePointer2 } from 'lucide-react';
+import { Minus, Plus, Scan, Network, MousePointer2, ALargeSmall } from 'lucide-react';
 import { relationSummary, type graphOf } from '../graph.ts';
 import type { Notebook, Entry } from './types.ts';
 import { MapFilters } from './MapFilters.tsx';
@@ -28,6 +28,7 @@ type Props = {
   change: (v: MapFilter) => void;
 };
 const home = { x: 0, y: 0, z: 1 };
+const labelPreference = 'synotes.map.allLabels.v1';
 export default function MapView({
   graph,
   edge,
@@ -48,6 +49,21 @@ export default function MapView({
   const area = useRef<HTMLDivElement>(null);
   const [size, resize] = useState([900, 510]);
   const [camera, move] = useState(home);
+  const [allLabels, setAllLabels] = useState(() => {
+    try {
+      return localStorage.getItem(labelPreference) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  function toggleLabels() {
+    setAllLabels(!allLabels);
+    try {
+      localStorage.setItem(labelPreference, String(!allLabels));
+    } catch {
+      // The toggle still works for this view when storage is unavailable.
+    }
+  }
   const [hover, highlight] = useState('');
   const [nodePreview, preview] = useState<HoveredEdge | null>(null);
   const [overEdge, hoverEdge] = useState<HoveredEdge | null>(null);
@@ -69,9 +85,24 @@ export default function MapView({
     [graph, demo, size],
   );
   const frame = useMemo(() => ({ ...home, z: fit }), [fit]);
+  const labelOptions = useMemo(() => {
+    const atOverview = camera.z === fit;
+    return {
+      all: allLabels,
+      width: atOverview ? size[0] : undefined,
+      height: atOverview ? size[1] : undefined,
+      badges: settings.enabled && settings.percentages && camera.z >= 0.95,
+    };
+  }, [camera.z, fit, size, allLabels, settings.enabled, settings.percentages]);
+  const overview = useMemo(
+    () => (dense ? labelVisibility(nodes, camera.z, new Set(words), labelOptions) : undefined),
+    [nodes, dense, camera.z, words, labelOptions],
+  );
+  // Don't move a visible label out from under the pointer.
+  const reveal = overview?.hidden.has(hover) ? hover : '';
   const labels = useMemo(
-    () => (dense ? labelVisibility(nodes, camera.z, new Set(words)) : undefined),
-    [nodes, dense, camera.z, words],
+    () => (reveal ? labelVisibility(nodes, camera.z, new Set([...words, reveal]), labelOptions) : overview),
+    [nodes, camera.z, words, labelOptions, overview, reveal],
   );
   const hiddenBadges = useMemo(
     () => (settings.enabled && settings.percentages ? crowdedBadges(nodes) : undefined),
@@ -184,12 +215,26 @@ export default function MapView({
           ) : (
             <span>
               {demo && <b>예시 지도</b>} 개념 {nodes.length}개 <i /> 연결 {lines.length}개
-              {!!labels?.hidden.size && <small className="label-hint">확대하면 이름이 더 보여요</small>}
+              {!!overview?.hidden.size && (
+                <small className="label-hint">이름 {overview.hidden.size}개 숨김</small>
+              )}
               {!!shared.size && <b>공통 개념 {shared.size}개</b>}
             </span>
           )}
           {!demo && (
             <MapFilters value={filter} change={change}>
+              {dense && (
+                <button
+                  className="multi-toggle label-toggle"
+                  aria-label="모든 이름 표시"
+                  title={allLabels ? '이름 자동 배치로 돌아가기' : '모든 이름 표시'}
+                  aria-pressed={allLabels}
+                  onClick={toggleLabels}
+                >
+                  <ALargeSmall size={17} />
+                  <span>모든 이름</span>
+                </button>
+              )}
               <button
                 className="multi-toggle"
                 aria-label="다중 선택"
@@ -300,7 +345,8 @@ export default function MapView({
               const intensity = strength ? percentage(strength) : undefined;
               const r = n.radius;
               const keyword = context ? context.keywords.has(n.word) : !!n.keywordCount;
-              const textScale = labels?.scale ?? 1;
+              const label = labels?.placements.get(n.word);
+              const textScale = label?.scale ?? 1;
               return (
                 <button
                   className={shared.has(n.word) ? 'vertex shared-word' : 'vertex'}
@@ -395,7 +441,8 @@ export default function MapView({
                   <span
                     className="node-label"
                     style={{
-                      top: 'calc(50% + ' + (r + 6) + 'px)',
+                      top: 'calc(50% + ' + (label?.y ?? r + 6) + 'px)',
+                      left: label ? 'calc(50% + ' + label.x + 'px)' : undefined,
                       fontWeight: n.count > 2 ? 700 : 550,
                       fontSize: n.font * textScale,
                       maxWidth: dense ? n.labelWidth * textScale : undefined,

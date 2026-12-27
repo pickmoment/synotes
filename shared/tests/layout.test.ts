@@ -55,9 +55,26 @@ test('large maps fit without losing links or overlapping circles', () => {
   assert.ok(!overview.hidden.has('지역 정책'));
   const selected = [...overview.hidden][0];
   assert.ok(!labelVisibility(nodes, fit, new Set([selected])).hidden.has(selected));
+  const keywords = nodes.map((n) => (n.word === selected ? { ...n, keywordCount: 1 } : n));
+  assert.ok(!labelVisibility(keywords, fit, new Set()).hidden.has(selected));
+  const all = labelVisibility(nodes, fit, new Set(), { all: true });
+  assert.equal(all.placements.size, nodes.length);
+  assert.equal(all.hidden.size, 0);
   assert.ok(labelVisibility(nodes, 1, new Set()).hidden.size < overview.hidden.size);
   assert.deepEqual(
     nodes.map((n) => [n.x, n.y]),
     before,
   );
+});
+
+test('labels can use space above and beside a node before being hidden', () => {
+  const graph = graphOf([{ words: ['가', '나', '다'] }]);
+  const { nodes } = layout(graph, false, 500, 500);
+  const [center, lower, upper] = nodes.map((n) => ({ ...n, x: 0, y: 0, radius: 10 }));
+  lower.y = 28;
+  upper.y = -28;
+  const above = labelVisibility([center, lower], 1, new Set()).placements.get(center.word)!;
+  assert.ok(above.y < 0);
+  const side = labelVisibility([center, lower, upper], 1, new Set()).placements.get(center.word)!;
+  assert.ok(side.x !== 0);
 });
