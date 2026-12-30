@@ -107,6 +107,13 @@ test('the packaged MV3 panel produces text accepted by the production web app', 
   await panel.getByLabel('기록 선택 2').check();
   await expect(graph.getByRole('button')).toHaveCount(4);
   await expect(graph.locator('line')).toHaveCount(4);
+  await tool('정 관계만 보기').click();
+  await expect(graph.getByText('해당하는 개념이 없어요')).toBeVisible();
+  await tool('반 관계만 보기').click();
+  await expect(graph.getByRole('button')).toHaveCount(2);
+  await expect(graph.locator('line[data-relation=negative]')).toHaveCount(1);
+  await tool('전체 관계 보기').click();
+  await expect(graph.locator('line')).toHaveCount(4);
   const origin = map.locator('.origin');
   await tool('확대').click();
   await expect(origin).toHaveAttribute('style', /scale\(1\.25\)/);

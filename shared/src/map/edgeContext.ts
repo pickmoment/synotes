@@ -15,12 +15,16 @@ export function edgeContext(
   const [a, b] = words;
   const key = edgeKey(a, b);
   if (!graph.links.some((l) => edgeKey(l.source, l.target) === key)) return null;
-  const matches = entries.filter((e) => hasLink(e, a, b));
+  const matches = entries.filter(
+    (e) =>
+      hasLink(e, a, b) &&
+      (!graph.polarity || (e.polarity === graph.polarity && (e.words[0] === a || e.words[0] === b))),
+  );
   if (!matches.length) return null;
   const selected = matches.find((e) => e.id === entryId);
   const shown = selected ? [selected] : matches;
   // Aggregate actual pairs, never infer a link between words from separate records.
-  const subgraph = graphOf(shown);
+  const subgraph = graphOf(shown, graph.polarity);
   const pairs = new Map(subgraph.links.map((l) => [edgeKey(l.source, l.target), l]));
   const keywords = new Set(subgraph.nodes.filter((n) => n.keywordCount).map((n) => n.word));
   const related = new Set<string>();

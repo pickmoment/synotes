@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CalendarDays, ListFilter, X } from 'lucide-react';
 import { fullMap, type MapFilter } from './filter.ts';
+import './polarity.css';
 
 export function MapFilters({
   value,
@@ -32,7 +33,7 @@ export function MapFilters({
             value={period}
             onChange={(e) => {
               const next = e.target.value as MapFilter['period'];
-              change({ period: next, mode: next === 'all' ? 'all' : mode });
+              change({ ...value, period: next, mode: next === 'all' ? 'all' : mode });
             }}
           >
             <option value="all">전체 기간</option>
@@ -62,6 +63,27 @@ export function MapFilters({
           <option value="bridges">기존 지식과 연결</option>
         </select>
       </label>
+      <div className="polarity-control relation-filter" role="group" aria-label="지도 관계 필터">
+        {([undefined, 'positive', 'negative'] as const).map((polarity) => {
+          const label = polarity === 'positive' ? '정' : polarity === 'negative' ? '반' : '전체';
+          const title = polarity ? label + ' 관계만 보기' : '전체 관계 보기';
+          return (
+            <button
+              type="button"
+              key={label}
+              data-sign={polarity ?? 'all'}
+              aria-pressed={value.polarity === polarity}
+              aria-label={title}
+              title={title}
+              onClick={() => {
+                if (value.polarity !== polarity) change({ ...value, polarity });
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
       {children}
     </div>
   );

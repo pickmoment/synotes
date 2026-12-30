@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mapSlice, type MapFilter } from '@synotes/shared/map/filter.ts';
+import { edgeContext } from '@synotes/shared/map/edgeContext.ts';
 import type { Entry } from '../src/data/index.ts';
 const now = new Date(2026, 10, 9, 12);
 function row(id: string, days: number, words: string[]): Entry {
@@ -20,6 +21,44 @@ const entries = [
 ];
 const slice = (changes: Partial<MapFilter>) =>
   mapSlice(entries, { period: 'today', mode: 'all', ...changes }, now);
+test('polarity keeps only keyword links and their contributing records, including in previews', () => {
+  const source: Entry[] = [
+    { ...row('yes', 0, ['커피', '집중', '각성']), polarity: 'positive' },
+    { ...row('other', 0, ['아침', '커피', '집중']), polarity: 'positive' },
+    { ...row('no', 0, ['커피', '집중', '불안']), polarity: 'negative' },
+    row('neutral', 0, ['커피', '집중']),
+  ];
+  const view = mapSlice(source, { period: 'all', mode: 'all', polarity: 'positive' });
+  assert.deepEqual(
+    view.entries.map((e) => e.id),
+    ['yes', 'other'],
+  );
+  assert.equal(view.graph.links.length, 4);
+  assert.ok(view.graph.links.every((l) => l.positive === 1 && l.weight === 1));
+  const edge = edgeContext(view.graph, view.entries, ['커피', '집중']);
+  assert.deepEqual(
+    edge?.shown.map((e) => e.id),
+    ['yes'],
+  );
+  assert.equal(edge?.pairs.size, 2);
+  assert.equal(mapSlice(source, { period: 'all', mode: 'all' }).graph.links.length, 7);
+});
+test('polarity respects the latest session and uses the same sign for historical bridges', () => {
+  const source: Entry[] = [
+    { ...entries[0], polarity: 'positive' },
+    { ...entries[1], polarity: 'negative' },
+    { ...entries[2], polarity: 'positive' },
+  ];
+  const filter = { period: 'latest', mode: 'bridges' } as const;
+  assert.equal(mapSlice(source, { ...filter, polarity: 'negative' }).entries.length, 0);
+  const view = mapSlice(source, { ...filter, polarity: 'positive' });
+  assert.deepEqual([...view.shared], ['습관']);
+  assert.deepEqual(
+    view.entries.map((e) => e.id),
+    ['today', 'earliest'],
+  );
+  assert.ok(view.graph.links.every((l) => l.positive === 1 && l.weight === 1));
+});
 test('map applies local calendar periods and independent session and cluster scopes', () => {
   assert.equal(slice({}).graph.nodes.length, 3);
   assert.equal(slice({ period: 'week' }).entries.length, 2);

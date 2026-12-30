@@ -67,6 +67,19 @@
   height: 100%;
   cursor: pointer;
 }
+.relation-filter button[data-sign] {
+  white-space: nowrap;
+}
+.relation-filter button[data-sign='all'][aria-pressed='true'] {
+  background: white;
+  color: var(--accent);
+}
+.relation-filter button[data-sign='positive'][aria-pressed='false'] {
+  color: #06744f;
+}
+.relation-filter button[data-sign='negative'][aria-pressed='false'] {
+  color: #bd2d42;
+}
 .scope-reset span {
   display: block;
   max-width: 160px;
@@ -91,6 +104,12 @@
 }
 .plot:active {
   cursor: move;
+}
+.plot.pan-mode {
+  cursor: grab;
+}
+.plot.pan-mode:active {
+  cursor: grabbing;
 }
 .origin {
   position: absolute;
@@ -208,6 +227,10 @@
 }
 .zoom > button:hover {
   color: var(--accent);
+}
+.zoom > button[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
 }
 .zoom > button ~ button {
   border-top: 1px solid var(--border);
@@ -406,11 +429,39 @@
 }
 @media (max-width: 500px) {
   .map-filters label svg,
-  .multi-toggle svg {
+  .map-filters .multi-toggle span {
     display: none;
   }
   .map-filters {
     gap: 5px;
+  }
+  .map-filters select {
+    field-sizing: content;
+    text-overflow: ellipsis;
+  }
+  .relation-filter button[data-sign] {
+    min-width: 30px;
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .map-filters label {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 375px) {
+  .user-map .graph-top {
+    left: 10px;
+    right: 10px;
+  }
+  .map-filters {
+    gap: 3px;
+  }
+}
+@media (max-width: 355px) {
+  .dense-map .map-filters select {
+    appearance: none;
+    padding: 0;
+    font-size: 11px;
   }
 }
 @media (max-height: 540px) {
@@ -422,6 +473,22 @@
   }
   .multi-toggle svg {
     display: block;
+  }
+}
+@media (max-height: 540px) and (min-width: 561px) and (max-width: 720px) {
+  .user-map .map-filters {
+    max-width: calc(100% - 166px);
+  }
+}
+@media (max-height: 540px) and (max-width: 560px) {
+  .user-map .map-filters {
+    max-width: 100%;
+  }
+  .user-map .graph-top {
+    top: 46px;
+  }
+  .user-map .plot {
+    top: 86px;
   }
 }
 .edge-tip {

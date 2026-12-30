@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useState, useRef, useEffect } from 'react';
-import { Minus, Plus, Scan, Network, MousePointer2, ALargeSmall } from 'lucide-react';
+import { Minus, Plus, Scan, Network, MousePointer2, ALargeSmall, Hand } from 'lucide-react';
 import { relationSummary, type graphOf } from '../graph.ts';
 import type { Notebook, Entry } from './types.ts';
 import { MapFilters } from './MapFilters.tsx';
@@ -12,6 +12,7 @@ import { edgeContext, edgeKey, type EdgeContext } from './edgeContext.ts';
 import { spread, percentage } from './activation.ts';
 import './map.css';
 import { SpreadControl, useSpreadSettings } from './SpreadControl.tsx';
+import { useMapGestures } from './useMapGestures.ts';
 
 type Props = {
   graph: ReturnType<typeof graphOf>;
@@ -74,7 +75,7 @@ export default function MapView({
     if (edge?.key === edgeKey(overEdge.words[0], overEdge.words[1])) return edge;
     return edgeContext(graph, entries, overEdge.words);
   }, [edge, entries, graph, overEdge, settings.enabled, selection.fromEdge, selection.entryId]);
-  const start = useRef<{ x: number; y: number; id: number; dragged: boolean } | null>(null);
+  const [panMode, setPanMode] = useState(false);
   useEffect(() => {
     const observer = new ResizeObserver(([{ contentRect: r }]) => resize([r.width, r.height]));
     observer.observe(area.current!);
@@ -123,16 +124,16 @@ export default function MapView({
       l.from.word === active ? [l.to.word] : l.to.word === active ? [l.from.word] : [],
     ),
   );
-  function zoom(factor: number, x = 0, y = 0) {
-    move((c) => {
-      const z = Math.max(Math.min(0.35, fit), Math.min(c.z * factor, 4));
-      return { z, x: x + ((c.x - x) * z) / c.z, y: y + ((c.y - y) * z) / c.z };
-    });
-  }
-  useLayoutEffect(() => {
+  function clearHover() {
     highlight('');
     preview(null);
     hoverEdge(null);
+  }
+  const { handlers, zoom } = useMapGestures(fit, move, panMode, clearHover, () => {
+    if ((!many || (mode !== 'notebook' && selection.fromEdge)) && words.length) reset();
+  });
+  useLayoutEffect(() => {
+    clearHover();
     move(frame);
   }, [graph, many, frame]);
   useLayoutEffect(() => {
@@ -166,7 +167,7 @@ export default function MapView({
     highlight('');
     select(idle);
   }
-  const filtered = !!filter.scope || filter.period !== 'all' || filter.mode !== 'all';
+  const filtered = !!filter.scope || !!filter.polarity || filter.period !== 'all' || filter.mode !== 'all';
   return (
     <>
       <div
@@ -240,7 +241,11 @@ export default function MapView({
                 aria-label="다중 선택"
                 title="다중 선택 (Shift + 클릭)"
                 aria-pressed={many}
-                onClick={() => (many ? reset() : select({ many: true, words }))}
+                onClick={() => {
+                  setPanMode(false);
+                  if (many) reset();
+                  else select({ many: true, words });
+                }}
               >
                 <MousePointer2 size={15} />
                 <span>다중 선택</span>
@@ -259,53 +264,11 @@ export default function MapView({
           )}
         </div>
         <div
-          className="plot"
+          className={panMode ? 'plot pan-mode' : 'plot'}
           role="group"
           aria-label="선택한 기록의 지식 지도"
           ref={area}
-          onWheel={(e) => {
-            preview(null);
-            hoverEdge(null);
-            if (!e.ctrlKey) {
-              const rect = e.currentTarget.getBoundingClientRect();
-              zoom(
-                e.deltaY < 0 ? 1.12 : 1 / 1.12,
-                e.clientX - rect.left - rect.width / 2,
-                e.clientY - rect.top - rect.height / 2,
-              );
-            }
-          }}
-          onPointerDown={(e) => {
-            if ((e.target as Element).closest('button, .link-hit')) return;
-            start.current = {
-              x: e.clientX - camera.x,
-              y: e.clientY - camera.y,
-              id: e.pointerId,
-              dragged: false,
-            };
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerUp={(e) => {
-            const s = start.current;
-            if (
-              s?.id === e.pointerId &&
-              !s.dragged &&
-              (!many || (mode !== 'notebook' && selection.fromEdge)) &&
-              words.length
-            )
-              reset();
-            start.current = null;
-          }}
-          onPointerCancel={() => (start.current = null)}
-          onPointerMove={(e) => {
-            const s = start.current;
-            if (s?.id !== e.pointerId) return;
-            const x = e.clientX - s.x,
-              y = e.clientY - s.y;
-            if (!s.dragged && Math.hypot(x - camera.x, y - camera.y) < 4) return;
-            s.dragged = true;
-            move({ ...camera, x, y });
-          }}
+          {...handlers}
         >
           {!nodes.length && (
             <div className="empty">
@@ -315,7 +278,7 @@ export default function MapView({
               </h2>
               <p>
                 {filtered
-                  ? '다른 기간이나 비교 방식을 선택하세요.'
+                  ? '기간, 비교 방식 또는 정·반 필터를 바꿔 보세요.'
                   : mode !== 'notebook'
                     ? '분석 자료나 기록 검토에서 표시할 기록을 선택하세요.'
                     : '아래에 함께 떠오른 단어를 입력하세요.'}
@@ -324,6 +287,7 @@ export default function MapView({
           )}
           <div
             className="origin"
+            inert={panMode}
             style={{
               transform: 'translate(' + camera.x + 'px,' + camera.y + 'px) scale(' + camera.z + ')',
             }}
@@ -459,14 +423,25 @@ export default function MapView({
         {hasKeywords && (
           <div className="relation-legend">
             <span>◎ 키워드</span>
-            <span className="positive">━ 정</span>
-            <span className="negative">━ 반</span>
-            <span>─ 함께 기록</span>
+            {filter.polarity !== 'negative' && <span className="positive">━ 정</span>}
+            {filter.polarity !== 'positive' && <span className="negative">━ 반</span>}
+            {!filter.polarity && <span>─ 함께 기록</span>}
           </div>
         )}
       </div>
       <div className="zoom">
         <SpreadControl {...prefs} />
+        <button
+          aria-label="이동 모드"
+          title={panMode ? '이동 모드 끄기' : '이동 모드 · 개념과 연결선 위에서도 지도 이동'}
+          aria-pressed={panMode}
+          onClick={() => {
+            clearHover();
+            setPanMode(!panMode);
+          }}
+        >
+          <Hand />
+        </button>
         <button aria-label="확대" onClick={() => zoom(1.25)}>
           <Plus />
         </button>

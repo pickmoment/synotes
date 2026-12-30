@@ -1,5 +1,35 @@
 import { test, expect } from '@playwright/test';
 
+test('map relation buttons filter mixed links independently of the period and composer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('./');
+  const input = page.getByLabel('단어 입력');
+  for (const words of ['커피, 집중, 각성', '커피, 집중, 불안']) {
+    if (words.includes('불안')) await input.press('Alt+2');
+    await input.fill(words);
+    await input.press('Enter');
+    await expect(input).toHaveValue('');
+  }
+  await page.getByLabel('반 관계만 보기').click();
+  await page.getByLabel('지도 기간').selectOption('today');
+  await expect(page.getByLabel('반 관계만 보기')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('line[data-relation]')).toHaveCount(2);
+  await expect(page.locator('line[data-relation=negative]')).toHaveCount(2);
+  await expect(page.getByLabel('각성 개념 보기')).toHaveCount(0);
+  await expect(page.locator('.composer-entry button[data-sign=positive]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByLabel('정 관계만 보기').click();
+  await expect(page.locator('line[data-relation=positive]')).toHaveCount(2);
+  await expect(page.getByLabel('불안 개념 보기')).toHaveCount(0);
+  await page.getByLabel('전체 관계 보기').click();
+  await expect(page.getByLabel('지도 기간')).toHaveValue('today');
+  await expect(page.locator('line[data-relation]')).toHaveCount(6);
+});
+
 test('record signs with buttons and shortcuts, keep all pairs and edit after reload', async ({ page }) => {
   await page.goto('./');
   const input = page.getByLabel('단어 입력');

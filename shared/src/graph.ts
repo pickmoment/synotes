@@ -54,7 +54,11 @@ export function hasLink(entry: GraphEntry, a: string, b: string) {
   return entry.words.includes(a) && entry.words.includes(b) && !excluded(entry, a, b);
 }
 
-export function graphOf(entries: GraphEntry[]): {
+export function graphOf(
+  entries: GraphEntry[],
+  polarity?: Polarity,
+): {
+  polarity?: Polarity;
   nodes: { word: string; count: number; bookId: string; keywordCount: number }[];
   links: ({ source: string; target: string } & LinkCounts)[];
 } {
@@ -62,6 +66,7 @@ export function graphOf(entries: GraphEntry[]): {
   const pairs = new Map<string, Map<string, LinkCounts>>();
 
   for (const entry of entries) {
+    if (polarity && entry.polarity !== polarity) continue;
     const entryWords = uniqueWords(entry.words);
     const keyword = entry.polarity && entryWords[0];
     entryWords.sort();
@@ -76,10 +81,12 @@ export function graphOf(entries: GraphEntry[]): {
       const targets = pairs.get(word) ?? new Map<string, LinkCounts>();
       for (let next = index + 1; next < entryWords.length; next += 1) {
         const target = entryWords[next];
+        const signed = word === keyword || target === keyword;
+        if (polarity && !signed) continue;
         if (excluded(entry, word, target)) continue;
         const counts = targets.get(target) ?? { weight: 0, positive: 0, negative: 0 };
         counts.weight++;
-        if (entry.polarity && (word === keyword || target === keyword)) counts[entry.polarity]++;
+        if (entry.polarity && signed) counts[entry.polarity]++;
         targets.set(target, counts);
       }
       pairs.set(word, targets);
@@ -100,5 +107,5 @@ export function graphOf(entries: GraphEntry[]): {
   const links = Array.from(pairs, ([source, targets]) =>
     Array.from(targets, ([target, counts]) => ({ source, target, ...counts })),
   ).flat();
-  return { nodes, links };
+  return polarity ? { nodes, links, polarity } : { nodes, links };
 }

@@ -137,14 +137,17 @@
     top: calc(100% + 8px);
     bottom: auto;
   }
+  .graph-top > span {
+    max-width: calc(100% - 176px);
+    flex-wrap: wrap;
+  }
 }
 @media (max-width: 360px) {
   .zoom > button {
     width: 30px;
   }
   .graph-top > span {
-    max-width: calc(100% - 116px);
-    flex-wrap: wrap;
+    max-width: calc(100% - 156px);
   }
 }
 @media (max-width: 850px) {
@@ -177,8 +180,5 @@
     top: calc(100% + 6px);
     max-height: calc(100dvh - 94px);
     right: 8px;
-  }
-  .user-map .map-filters {
-    max-width: calc(100% - 122px);
   }
 }

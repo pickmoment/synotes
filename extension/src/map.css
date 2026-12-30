@@ -428,9 +428,6 @@ aside section,
   .map-details {
     padding: 5px 12px;
   }
-  .canvas .graph-top > span {
-    max-width: calc(100% - 140px);
-  }
   .canvas .graph-top .edge-key span {
     display: none;
   }
@@ -442,13 +439,23 @@ aside section,
     top: 110px;
   }
 }
-@media (max-height: 540px) {
+@media (max-height: 540px) and (min-width: 561px) {
   .canvas .user-map .plot {
     top: 46px;
   }
   .canvas .user-map .graph-top {
     top: 4px;
   }
+}
+@media (max-height: 540px) and (max-width: 560px) {
+  .canvas .user-map .plot {
+    top: 86px;
+  }
+  .canvas .user-map .graph-top {
+    top: 46px;
+  }
+}
+@media (max-height: 540px) {
   .map-details {
     max-height: 34dvh;
     padding: 2px 10px 5px;

@@ -126,3 +126,9 @@
     height: 34px;
   }
 }
+@media (max-width: 350px) {
+  .map-full .head-end button,
+  .map-full .zoom > button {
+    width: 31px;
+  }
+}
