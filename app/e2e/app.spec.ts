@@ -108,6 +108,9 @@ test('notebook deletion defaults to inbox, supports cancel and undo, and preserv
   await button(page, '새 노트').click();
   await page.getByLabel('노트 이름').fill('과학');
   await button(page, '만들기').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const destination = page.getByLabel('저장할 노트');
+  await expect(destination.locator('option:checked')).toHaveText('과학');
   await add(page, '별빛, 은하');
   const remove = button(page, '노트 삭제 · 과학');
   await remove.click();
@@ -117,7 +120,6 @@ test('notebook deletion defaults to inbox, supports cancel and undo, and preserv
   await expect(button(page, '과학')).toHaveAttribute('aria-pressed', 'true');
 
   await page.locator('.notebooks').getByText('내 노트', { exact: true }).click();
-  const destination = page.getByLabel('저장할 노트');
   await destination.selectOption({ label: '과학' });
   await remove.click();
   await button(page, '삭제 확정').click();
