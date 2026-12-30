@@ -12,9 +12,10 @@ import {
   Plus,
   Sparkles,
   Tags,
+  Trash2,
   X,
 } from 'lucide-react';
-import { type Library } from '../data/index.ts';
+import { type Library, type Notebook } from '../data/index.ts';
 import { toggleBook } from '../workspace/actions.ts';
 import { useInstall } from '../pwa/index.ts';
 
@@ -33,7 +34,7 @@ type Props = {
   opened: boolean;
   close: () => void;
   go: (view: Page) => void;
-  open: (panel: 'new' | 'backup' | 'install' | 'export') => void;
+  open: (panel: 'new' | 'backup' | 'install' | 'export' | { deleteBook: Notebook }) => void;
   selection: string[];
   select: (ids: string[]) => void;
 };
@@ -95,15 +96,25 @@ export function Sidebar({ library, page, opened, close, go, open, selection, sel
             전체 노트<small>{library.entries.length}</small>
           </button>
           {library.books.map((b) => (
-            <button
-              key={b.id}
-              aria-pressed={selection.includes(b.id)}
-              onClick={() => select(toggleBook(selection, b.id))}
-            >
-              <BookOpen color={b.color} />
-              <span>{b.name}</span>
-              <small>{selection.includes(b.id) ? <Check size={15} /> : (counts.get(b.id) ?? 0)}</small>
-            </button>
+            <div className="notebook-row" key={b.id}>
+              <button
+                aria-pressed={selection.includes(b.id)}
+                onClick={() => select(toggleBook(selection, b.id))}
+              >
+                <BookOpen color={b.color} />
+                <span>{b.name}</span>
+                <small>{selection.includes(b.id) ? <Check size={15} /> : (counts.get(b.id) ?? 0)}</small>
+              </button>
+              <button
+                className="icon delete-book"
+                aria-label={'노트 삭제 · ' + b.name}
+                title={library.books.length === 1 ? '노트는 하나 이상 남겨야 합니다.' : '노트 삭제'}
+                disabled={library.books.length === 1}
+                onClick={() => launch({ deleteBook: b })}
+              >
+                <Trash2 />
+              </button>
+            </div>
           ))}
         </div>
         <div className="side-footer">

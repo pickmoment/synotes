@@ -138,7 +138,7 @@
     bottom: auto;
   }
   .graph-top > span {
-    max-width: calc(100% - 176px);
+    max-width: calc(100% - 210px);
     flex-wrap: wrap;
   }
 }
@@ -147,12 +147,12 @@
     width: 30px;
   }
   .graph-top > span {
-    max-width: calc(100% - 156px);
+    max-width: calc(100% - 186px);
   }
 }
 @media (max-width: 850px) {
   .map-full .zoom > button {
-    width: 32px;
+    width: clamp(28px, calc(10vw - 5px), 32px);
   }
   .map-full .zoom > button.spread-trigger {
     height: 38px;

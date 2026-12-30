@@ -89,6 +89,15 @@ test('batch actions preserve record content and update only the selected records
   assert.equal(entries[0].inbox, true);
 });
 
+test('batch deletion removes only the selected IDs across notebooks and inbox', () => {
+  const entries = [first, second, third];
+  const action = { kind: 'delete' } as const;
+  assert.deepEqual(applyBatch(entries, new Set(['b', 'a']), action), [third]);
+  assert.deepEqual(applyBatch(entries, new Set(), action), [first, second, third]);
+  assert.deepEqual(applyBatch(entries, new Set(['c', 'a', 'b']), action), []);
+  assert.deepEqual(entries, [first, second, third]);
+});
+
 test('session rename reaches every notebook and can be cleared', () => {
   const entries = hydrateSessions([first, second, third]);
   const named = applyBatch(entries, new Set(), { kind: 'session', id: 'a', name: '오전' });

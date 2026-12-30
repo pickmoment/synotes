@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { combineWords, filterEntries, toggleBook, editEntry } from '../src/workspace/actions.ts';
+import {
+  combineWords,
+  deleteBook,
+  filterEntries,
+  toggleBook,
+  editEntry,
+} from '../src/workspace/actions.ts';
+import { validateLibrary, type Library } from '../src/data/library.ts';
 
 const a = {
   id: '1',
@@ -10,6 +17,42 @@ const a = {
   createdAt: '2026-12-26T00:00:00.000Z',
 };
 const b = { ...a, id: '2', bookId: 'b', words: ['연결', '메모'] };
+const inbox = { ...a, id: '3', inbox: true, words: ['기존 수집함'] };
+const library: Library = {
+  version: 2,
+  books: [
+    { id: 'a', name: '독서', color: '#7663df' },
+    { id: 'b', name: '과학', color: '#119944' },
+  ],
+  entries: [a, b, inbox],
+  aliases: [{ alias: '읽기', word: '독서' }],
+  clusters: [{ name: '분류', words: ['독서', '메모'] }],
+};
+
+test('deleting a notebook can preserve its entries and reassign existing inbox references', () => {
+  const before = structuredClone(library);
+  const next = deleteBook(library, 'a', 'inbox');
+  assert.deepEqual(validateLibrary(next), {
+    ...library,
+    books: [library.books[1]],
+    entries: [{ ...a, bookId: 'b', inbox: true }, b, { ...inbox, bookId: 'b' }],
+  });
+  assert.deepEqual(library, before);
+});
+
+test('deleting contents keeps inbox entries, other notebooks and shared concepts', () => {
+  const next = deleteBook(library, 'a', 'delete');
+  assert.deepEqual(validateLibrary(next), {
+    version: 2,
+    books: [library.books[1]],
+    entries: [b, { ...inbox, bookId: 'b' }],
+    aliases: [],
+    clusters: [{ name: '분류', words: ['메모'] }],
+  });
+  assert.throws(() => deleteBook(next, 'b', 'delete'), /하나 이상/);
+  assert.throws(() => deleteBook(next, 'a', 'inbox'), /찾을 수 없습니다/);
+});
+
 test('empty selection shows all, multi-select joins entries without duplicating shared concepts', () => {
   assert.deepEqual(filterEntries([a, b], []), [a, b]);
   const one = toggleBook([], 'b');

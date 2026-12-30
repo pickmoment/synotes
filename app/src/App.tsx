@@ -10,11 +10,11 @@ import {
   PanelBottomOpen,
   PanelBottomClose,
 } from 'lucide-react';
-import { graphOf, type Library, type Entry } from './data/index.ts';
+import { graphOf, type Library, type Entry, type Notebook } from './data/index.ts';
 import { resolveAliases } from './concepts/actions.ts';
 import { Composer } from './workspace/Composer.tsx';
 import { EditDialog, Review } from './workspace/Records.tsx';
-import { InstallHelp, NewBook, SearchDialog } from './workspace/Tools.tsx';
+import { DeleteBook, InstallHelp, NewBook, SearchDialog } from './workspace/Tools.tsx';
 import { message } from './ui/Dialog.tsx';
 import { Sidebar, views, type Page } from './ui/Sidebar.tsx';
 import { exampleBooks, examples, positions } from './workspace/demo.ts';
@@ -34,7 +34,15 @@ const Organize = lazy(() => import('./organize/Organize.tsx'));
 const Concepts = lazy(() => import('./concepts/Concepts.tsx'));
 const Insights = lazy(() => import('./insights/Insights.tsx'));
 type Panel =
-  'search' | 'backup' | 'new' | 'install' | 'import' | 'export' | { edit: Entry } | { paste: string };
+  | 'search'
+  | 'backup'
+  | 'new'
+  | 'install'
+  | 'import'
+  | 'export'
+  | { edit: Entry }
+  | { paste: string }
+  | { deleteBook: Notebook };
 
 export function App({
   initial,
@@ -393,6 +401,21 @@ export function App({
             await update({ ...library, books: [...library.books, b] });
             go('map');
             select([b.id]);
+          }}
+        />
+      )}
+      {typeof panel === 'object' && 'deleteBook' in panel && (
+        <DeleteBook
+          library={library}
+          book={panel.deleteBook}
+          close={close}
+          save={async (next) => {
+            await update(next);
+            const remaining = selection.filter((id) => id !== panel.deleteBook.id);
+            filter(remaining);
+            if (target === panel.deleteBook.id) choose(remaining.at(-1) ?? '');
+            selectNodes(idle);
+            setMap(fullMap);
           }}
         />
       )}

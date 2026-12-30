@@ -5,6 +5,8 @@ import { resolveAliases, suggestWithAliases } from '../concepts/actions.ts';
 import { Dialog, message } from '../ui/Dialog.tsx';
 import { useResultNavigation } from '../ui/useResultNavigation.ts';
 import { palette } from './demo.ts';
+import { deleteBook } from './actions.ts';
+import { DeletePreview } from './Records.tsx';
 
 type Close = { close: () => void };
 export function SearchDialog({
@@ -112,6 +114,75 @@ export function NewBook({
       <button className="primary" onClick={submit}>
         만들기
       </button>
+    </Dialog>
+  );
+}
+
+export function DeleteBook({
+  library,
+  book,
+  save,
+  close,
+}: Close & { library: Library; book: Notebook; save: (next: Library) => Promise<void> }) {
+  const [mode, choose] = useState<'inbox' | 'delete'>('inbox');
+  const [busy, setBusy] = useState(false);
+  const [error, fail] = useState('');
+  const entries = library.entries.filter((e) => !e.inbox && e.bookId === book.id);
+  async function submit() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await save(deleteBook(library, book.id, mode));
+      close();
+    } catch (err) {
+      setBusy(false);
+      fail(message(err));
+    }
+  }
+  return (
+    <Dialog
+      title="노트 삭제"
+      close={() => {
+        if (!busy) close();
+      }}
+    >
+      <p>
+        ‘<strong>{book.name}</strong>’ 노트를 삭제할까요?
+      </p>
+      {entries.length > 0 && (
+        <fieldset className="dialog-options" disabled={busy}>
+          <legend>이 노트의 기록 {entries.length}개를 어떻게 할까요?</legend>
+          <label>
+            <input
+              type="radio"
+              name="records"
+              checked={mode === 'inbox'}
+              onChange={() => choose('inbox')}
+            />
+            수집함으로 옮기기
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="records"
+              checked={mode === 'delete'}
+              onChange={() => choose('delete')}
+            />
+            기록과 메모도 함께 삭제
+          </label>
+        </fieldset>
+      )}
+      {mode === 'delete' && <DeletePreview entries={entries} books={library.books} />}
+      <small>새로고침 전에는 ‘되돌리기’로 복원할 수 있습니다.</small>
+      {error && <p role="alert">{error}</p>}
+      <div className="row between">
+        <button data-first className="quiet" disabled={busy} onClick={close}>
+          취소
+        </button>
+        <button className="danger" disabled={busy} onClick={submit}>
+          삭제 확정
+        </button>
+      </div>
     </Dialog>
   );
 }

@@ -68,7 +68,8 @@ nav {
   padding: 14px 0 22px;
   border-bottom: 1px solid var(--border);
 }
-:is(nav, .side-footer, .notebooks) > button {
+:is(nav, .side-footer, .notebooks) > button,
+.notebook-row > button[aria-pressed] {
   border-radius: 10px;
   width: 100%;
   min-height: 43px;
@@ -115,6 +116,28 @@ nav button[aria-current] {
 }
 .notebooks small {
   font-weight: 500;
+}
+.notebook-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  align-items: center;
+}
+.notebook-row > button[aria-pressed] {
+  padding-right: 8px;
+}
+.delete-book {
+  width: 100%;
+  height: 40px;
+}
+.delete-book svg {
+  width: 16px;
+}
+.delete-book:disabled {
+  cursor: not-allowed;
+}
+.delete-book:enabled:is(:hover, :focus-visible) {
+  color: #b9334c;
+  background: #fff0f2;
 }
 .side-footer {
   border-top: 1px solid var(--border);

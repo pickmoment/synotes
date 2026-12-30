@@ -162,6 +162,15 @@
   color: #563fc0;
 }
 
+.organize .organize-delete,
+.organize .organize-delete:hover {
+  color: #b9334c;
+}
+
+.organize button.organize-delete:hover {
+  background: #fff0f2;
+}
+
 .organize-records,
 .organize-timeline {
   display: grid;

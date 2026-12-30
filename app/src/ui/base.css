@@ -151,6 +151,62 @@ dialog::backdrop {
   gap: 18px;
   grid-template-columns: minmax(0, 1fr);
 }
+.delete-preview {
+  list-style: none;
+  overflow-wrap: anywhere;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+  max-height: 22dvh;
+  overflow: auto;
+}
+.delete-preview li {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.delete-preview p {
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.dialog-options {
+  border: none;
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.dialog-options legend {
+  font-size: 14px;
+  font-weight: 550;
+  margin-bottom: 10px;
+}
+.dialog-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  cursor: pointer;
+}
+.dialog-options label:has(:checked) {
+  border-color: #ada2f1;
+  background: #f6f4ff;
+  color: var(--accent);
+  font-weight: 650;
+}
+.dialog-options svg {
+  margin-left: auto;
+}
+.dialog-inner .dialog-options input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
 .dialog-inner > label {
   font-size: 13px;
   color: var(--soft);

@@ -7,6 +7,24 @@ import { Dialog, message } from '../ui/Dialog.tsx';
 import { editEntry } from './actions.ts';
 
 type Props = { entries: Entry[]; books: Notebook[]; pick: (word: string) => void };
+export function DeletePreview({ entries, books }: Pick<Props, 'entries' | 'books'>) {
+  const names = new Map(books.map((book) => [book.id, book.name]));
+  return (
+    <ul className="delete-preview" aria-label="삭제할 기록">
+      {entries.map((entry) => (
+        <li key={entry.id}>
+          <small>
+            {entry.inbox ? '수집함' : names.get(entry.bookId)} ·{' '}
+            {new Date(entry.createdAt).toLocaleDateString('ko-KR')}
+          </small>
+          <div>{entry.words.join(' · ')}</div>
+          {entry.memo && <p>{entry.memo}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function RecordList({ entries, books, pick, modify }: Props & { modify?: (e: Entry) => void }) {
   if (!entries.length) return <p className="empty-text">저장한 기록이 없어요.</p>;
   return (

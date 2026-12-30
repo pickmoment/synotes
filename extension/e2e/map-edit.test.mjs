@@ -47,6 +47,17 @@ test('editing a map syncs to review, preserves exclusions on import and protects
     await tool('병합·연결').click();
     await word(b).click();
   };
+  await tool('올가미 선택').click();
+  const { x, y, width, height } = await map.locator('.plot').boundingBox();
+  await map.mouse.move(x + 12, y + 12);
+  await map.mouse.down();
+  await map.mouse.move(x + width - 12, y + 12);
+  await map.mouse.move(x + width - 12, y + height - 12);
+  await map.mouse.move(x + 12, y + height - 12);
+  await map.mouse.up();
+  await expect(map.locator('.vertex[aria-pressed=true]')).toHaveCount(5);
+  await expect(tool('병합')).toBeVisible();
+  await tool('선택 해제').click();
   await word('독서').click();
   await tool('노드 삭제').click();
   await expect(dialog).toContainText('기록 2개 변경');

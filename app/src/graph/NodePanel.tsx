@@ -50,7 +50,7 @@ function MergeDialog({ library, words, save, close }: MergeProps) {
         if (!busy) close();
       }}
     >
-      <fieldset className="node-options" disabled={busy}>
+      <fieldset className="dialog-options" disabled={busy}>
         <legend>남길 이름을 선택하세요</legend>
         {words.map((word) => (
           <label key={word}>

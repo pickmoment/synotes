@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useState, useRef, useEffect } from 'react';
-import { Minus, Plus, Scan, Network, MousePointer2, ALargeSmall, Hand } from 'lucide-react';
+import { Minus, Plus, Scan, Network, MousePointer2, ALargeSmall, Hand, LassoSelect } from 'lucide-react';
 import { relationSummary, type graphOf } from '../graph.ts';
 import type { Notebook, Entry } from './types.ts';
 import { MapFilters } from './MapFilters.tsx';
@@ -12,7 +12,7 @@ import { edgeContext, edgeKey, type EdgeContext } from './edgeContext.ts';
 import { spread, percentage } from './activation.ts';
 import './map.css';
 import { SpreadControl, useSpreadSettings } from './SpreadControl.tsx';
-import { useMapGestures } from './useMapGestures.ts';
+import { useMapGestures, type MapTool } from './useMapGestures.ts';
 
 type Props = {
   graph: ReturnType<typeof graphOf>;
@@ -75,7 +75,25 @@ export default function MapView({
     if (edge?.key === edgeKey(overEdge.words[0], overEdge.words[1])) return edge;
     return edgeContext(graph, entries, overEdge.words);
   }, [edge, entries, graph, overEdge, settings.enabled, selection.fromEdge, selection.entryId]);
-  const [panMode, setPanMode] = useState(false);
+  const [tool, setTool] = useState<MapTool>('select');
+  const panMode = tool === 'pan';
+  const lasso = tool === 'lasso';
+  const touchToggle = useRef(false);
+  function toggleLasso() {
+    clearHover();
+    setTool(lasso ? 'select' : 'lasso');
+  }
+  useEffect(() => {
+    if (!lasso) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.isComposing || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setTool('select');
+    }
+    document.addEventListener('keydown', cancel);
+    return () => document.removeEventListener('keydown', cancel);
+  }, [lasso]);
   useEffect(() => {
     const observer = new ResizeObserver(([{ contentRect: r }]) => resize([r.width, r.height]));
     observer.observe(area.current!);
@@ -129,13 +147,33 @@ export default function MapView({
     preview(null);
     hoverEdge(null);
   }
-  const { handlers, zoom } = useMapGestures(fit, move, panMode, clearHover, () => {
-    if ((!many || (mode !== 'notebook' && selection.fromEdge)) && words.length) reset();
-  });
+  function finishLasso(outline: SVGPolygonElement) {
+    // Test the projected node centers against the same closed shape the user sees.
+    const inside = nodes.filter((node) =>
+      outline.isPointInFill({
+        x: size[0] / 2 + camera.x + node.x * camera.z,
+        y: size[1] / 2 + camera.y + node.y * camera.z,
+      }),
+    );
+    if (!inside.length) return;
+    setTool('select');
+    select({ many: true, words: [...new Set([...words, ...inside.map((node) => node.word)])] });
+  }
+  const { handlers, zoom, polygon } = useMapGestures(
+    fit,
+    move,
+    tool,
+    clearHover,
+    () => {
+      if ((!many || (mode !== 'notebook' && selection.fromEdge)) && words.length) reset();
+    },
+    finishLasso,
+  );
   useLayoutEffect(() => {
     clearHover();
     move(frame);
-  }, [graph, many, frame]);
+    setTool((current) => (current === 'lasso' ? 'select' : current));
+  }, [graph, frame]);
   useLayoutEffect(() => {
     if (many && !focused) return;
     const selected = nodes.find((n) => n.word === focused);
@@ -163,6 +201,7 @@ export default function MapView({
     current.current?.focus({ preventScroll: true });
   }, [selection]);
   function reset() {
+    if (lasso) setTool('select');
     move(frame);
     highlight('');
     select(idle);
@@ -242,7 +281,7 @@ export default function MapView({
                 title="다중 선택 (Shift + 클릭)"
                 aria-pressed={many}
                 onClick={() => {
-                  setPanMode(false);
+                  setTool('select');
                   if (many) reset();
                   else select({ many: true, words });
                 }}
@@ -264,7 +303,7 @@ export default function MapView({
           )}
         </div>
         <div
-          className={panMode ? 'plot pan-mode' : 'plot'}
+          className={panMode ? 'plot pan-mode' : lasso ? 'plot lasso-mode' : 'plot'}
           role="group"
           aria-label="선택한 기록의 지식 지도"
           ref={area}
@@ -419,6 +458,16 @@ export default function MapView({
               );
             })}
           </div>
+          {lasso && (
+            <>
+              <svg className="lasso-outline" aria-hidden="true">
+                <polygon ref={polygon} fillRule="evenodd" />
+              </svg>
+              <span className="lasso-hint" role="status">
+                선택할 개념을 둘러 그리세요
+              </span>
+            </>
+          )}
         </div>
         {hasKeywords && (
           <div className="relation-legend">
@@ -431,13 +480,35 @@ export default function MapView({
       </div>
       <div className="zoom">
         <SpreadControl {...prefs} />
+        {!demo && (
+          <button
+            aria-label="올가미 선택"
+            title={lasso ? '올가미 선택 취소 (Esc)' : '올가미 선택 · 개념을 둘러 그려 선택에 추가'}
+            aria-pressed={lasso}
+            disabled={!nodes.length}
+            onPointerDown={(event) => {
+              touchToggle.current = event.pointerType === 'touch';
+            }}
+            onPointerUp={(event) => {
+              // After a fast stroke Chromium can suppress the next tap's synthetic click.
+              if (!event.isPrimary || event.pointerType !== 'touch' || !nodes.length) return;
+              const target = document.elementFromPoint(event.clientX, event.clientY);
+              if (event.currentTarget.contains(target)) toggleLasso();
+            }}
+            onClick={(event) => {
+              if (!touchToggle.current || event.detail === 0) toggleLasso();
+            }}
+          >
+            <LassoSelect />
+          </button>
+        )}
         <button
           aria-label="이동 모드"
           title={panMode ? '이동 모드 끄기' : '이동 모드 · 개념과 연결선 위에서도 지도 이동'}
           aria-pressed={panMode}
           onClick={() => {
             clearHover();
-            setPanMode(!panMode);
+            setTool(panMode ? 'select' : 'pan');
           }}
         >
           <Hand />

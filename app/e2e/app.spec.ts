@@ -101,6 +101,64 @@ test('create and filter notebooks, search across the map', async ({ page }) => {
   await expect(page.getByText('연결된 기록 1개')).toBeVisible();
 });
 
+test('notebook deletion defaults to inbox, supports cancel and undo, and preserves other selections', async ({
+  page,
+}) => {
+  await expect(button(page, '노트 삭제 · 내 노트')).toBeDisabled();
+  await button(page, '새 노트').click();
+  await page.getByLabel('노트 이름').fill('과학');
+  await button(page, '만들기').click();
+  await add(page, '별빛, 은하');
+  const remove = button(page, '노트 삭제 · 과학');
+  await remove.click();
+  await expect(page.getByRole('dialog')).toContainText('기록 1개');
+  await expect(page.getByRole('radio', { name: '수집함으로 옮기기' })).toBeChecked();
+  await button(page, '취소').click();
+  await expect(button(page, '과학')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.locator('.notebooks').getByText('내 노트', { exact: true }).click();
+  const destination = page.getByLabel('저장할 노트');
+  await destination.selectOption({ label: '과학' });
+  await remove.click();
+  await button(page, '삭제 확정').click();
+  await expect(remove).toHaveCount(0);
+  await expect(button(page, '내 노트')).toHaveAttribute('aria-pressed', 'true');
+  await expect(destination.locator('option:checked')).toHaveText('내 노트');
+  await button(page, '수집함').click();
+  await expect(button(page, '별빛')).toBeVisible();
+  await button(page, '되돌리기').click();
+  await expect(remove).toBeEnabled();
+  await expect(button(page, '별빛')).toHaveCount(0);
+  await button(page, '지식 지도').click();
+  await expect(button(page, '별빛 개념 보기')).toBeVisible();
+});
+
+test('mobile notebook deletion with contents persists without deleting existing inbox entries', async ({
+  page,
+}) => {
+  await add(page, '보관, 수집');
+  await page.getByLabel('저장할 노트').selectOption({ label: '내 노트' });
+  await add(page, '지울내용, 정리');
+  await button(page, '새 노트').click();
+  await page.getByLabel('노트 이름').fill('남길 노트');
+  await button(page, '만들기').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await button(page, '메뉴 열기').click();
+  await button(page, '노트 삭제 · 내 노트').click();
+  await expect(page.getByRole('dialog')).toContainText('기록 1개');
+  await page.getByRole('radio', { name: '기록과 메모도 함께 삭제' }).check();
+  await button(page, '삭제 확정').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.reload();
+  await expect(button(page, '보관 개념 보기')).toBeVisible();
+  await expect(button(page, '지울내용 개념 보기')).toHaveCount(0);
+  await button(page, '메뉴 열기').click();
+  await expect(button(page, '노트 삭제 · 남길 노트')).toBeDisabled();
+  await button(page, '수집함').click();
+  await expect(button(page, '보관')).toBeVisible();
+});
+
 test('manual backup excludes demo, malformed restore never replaces notes, confirmed restore persists', async ({
   page,
 }) => {

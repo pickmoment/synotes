@@ -34,6 +34,73 @@ test('capture to the inbox, group records, move them together and reload', async
   await expect(page.getByRole('button', { name: '기록 수정', exact: true })).toHaveCount(2);
 });
 
+test('inbox deletion previews selected records, keeps selection on cancel and persists on reload', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await add(page, '바다, 해변');
+  await add(page, '바다, 섬');
+  await add(page, '하늘, 구름');
+  await page.setViewportSize({ width: 360, height: 740 });
+  await button(page, '메뉴 열기').click();
+  await button(page, '수집함').click();
+  await expect(button(page, '선택 삭제')).toHaveCount(0);
+  await page.getByLabel('보이는 기록 모두 선택').check();
+  await page.getByLabel('바다, 해변 기록 선택').uncheck();
+  await button(page, '선택 삭제').click();
+  const dialog = page.getByRole('dialog', { name: '선택한 기록 삭제' });
+  await expect(dialog).toContainText('기록 2개');
+  await expect(dialog.getByRole('listitem')).toHaveCount(2);
+  await expect(dialog).not.toContainText('해변');
+  await expect(button(page, '취소')).toBeFocused();
+  await button(page, '취소').click();
+  await expect(page.getByLabel('바다, 섬 기록 선택')).toBeChecked();
+  await button(page, '선택 삭제').click();
+  await button(page, '삭제 확정').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(button(page, '선택 삭제')).toHaveCount(0);
+  await expect(button(page, '해변')).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('기록 2개를 삭제');
+  await button(page, '되돌리기').click();
+  await expect(button(page, '섬')).toBeVisible();
+  await expect(page.getByText('기록 2개를 삭제했어요.')).toHaveCount(0);
+  await page.getByLabel('바다, 섬 기록 선택').check();
+  await page.getByLabel('하늘, 구름 기록 선택').check();
+  await button(page, '선택 삭제').click();
+  await button(page, '삭제 확정').click();
+  await expect(dialog).toHaveCount(0);
+  await page.reload();
+  await button(page, '메뉴 열기').click();
+  await button(page, '기록 모아보기').click();
+  await expect(button(page, '해변')).toBeVisible();
+  await expect(button(page, '섬')).toHaveCount(0);
+  await expect(button(page, '구름')).toHaveCount(0);
+});
+
+test('session deletion warns about hidden records and one undo restores all entries', async ({ page }) => {
+  await page.goto('./');
+  await add(page, '입구, 수집 기록');
+  await button(page, '새 노트').click();
+  await page.getByLabel('노트 이름').fill('여행 노트');
+  await button(page, '만들기').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await add(page, '출구, 노트 기록');
+  await button(page, '기록 모아보기').click();
+  await button(page, '세션 전체 선택').click();
+  await button(page, '선택 삭제').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('현재 필터에 보이지 않는 기록 1개');
+  await expect(dialog).toContainText('수집 기록');
+  await expect(dialog).toContainText('노트 기록');
+  await button(page, '삭제 확정').click();
+  await expect(dialog).toHaveCount(0);
+  await button(page, '전체 노트').click();
+  await expect(page.getByText('조건에 맞는 기록이 없어요')).toBeVisible();
+  await button(page, '되돌리기').click();
+  await expect(button(page, '수집 기록')).toBeVisible();
+  await expect(button(page, '노트 기록')).toBeVisible();
+});
+
 test('recent records use a 30-minute session boundary and remember session names', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 26, 10) });
   await page.goto('./');

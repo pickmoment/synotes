@@ -43,7 +43,7 @@ export function DeleteNodesDialog({ library, words, save, close }: Props) {
         <strong>{words.join(' · ')}</strong>
         <p>현재 필터와 관계없이 모든 노트와 수집함에 적용됩니다.</p>
       </div>
-      <fieldset className="node-options" disabled={busy}>
+      <fieldset className="dialog-options" disabled={busy}>
         <legend>삭제 범위</legend>
         <label>
           <input type="radio" name="range" checked={mode === 'nodes'} onChange={() => choose('nodes')} />
